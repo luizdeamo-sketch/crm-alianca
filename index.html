@@ -8,7 +8,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#111827">
-<meta name="app-build" content="202611271221">
+<meta name="app-build" content="202611301015">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Aliança">
 <title>CRM Aliança - by Capacity Case</title>
@@ -11895,7 +11895,15 @@ checkSession();
     flushando = false;
   }
   A.flush = flush;
-  setInterval(flush, 15000);
+  setInterval(flush, 5000);
+  async function flushSaindo(){
+    if(!FILA.length || !email()) return;
+    const lote = FILA.splice(0, FILA.length);
+    try{ const { data } = await sb.auth.getSession(); const tok = data && data.session && data.session.access_token; if(!tok) throw new Error('sem sessão');
+      await fetch(SUPABASE_URL + '/rest/v1/uso_eventos', { method:'POST', keepalive:true,
+        headers:{ apikey:SUPABASE_ANON_KEY, Authorization:'Bearer '+tok, 'Content-Type':'application/json', Prefer:'return=minimal' }, body:JSON.stringify(lote) });
+    }catch(e){ FILA.unshift(...lote); }
+  }
 
   // telas: troca de tela, tempo em cada uma e vai-e-volta
   let rotaCur = null, tsTela = Date.now(); const hist = [];
@@ -11913,7 +11921,7 @@ checkSession();
   setInterval(checarTela, 700);
   document.addEventListener('click', ()=> setTimeout(checarTela, 60), true);
   document.addEventListener('visibilitychange', ()=>{
-    if(document.hidden){ uso('saida', nomeTela(rotaCur||rotaAtual()), { ms_na_tela: Date.now() - tsTela }); flush(); }
+    if(document.hidden){ uso('saida', nomeTela(rotaCur||rotaAtual()), { ms_na_tela: Date.now() - tsTela }); flushSaindo(); }
     else tsTela = Date.now();
   });
 
@@ -12674,12 +12682,12 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
 })();
 </script>
 
-<script src="plataforma.js?v=202611271221"></script>
-<script src="painel.js?v=202611271221"></script>
-<script src="cobranca.js?v=202611271221"></script>
-<script src="cadastro.js?v=202611271221"></script>
-<script src="contrato.js?v=202611271221"></script>
-<script src="guarda.js?v=202611271221"></script>
-<script src="treinamento.js?v=202611271221"></script>
+<script src="plataforma.js?v=202611301015"></script>
+<script src="painel.js?v=202611301015"></script>
+<script src="cobranca.js?v=202611301015"></script>
+<script src="cadastro.js?v=202611301015"></script>
+<script src="contrato.js?v=202611301015"></script>
+<script src="guarda.js?v=202611301015"></script>
+<script src="treinamento.js?v=202611301015"></script>
 </body>
 </html>

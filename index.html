@@ -8,7 +8,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#111827">
-<meta name="app-build" content="202611301550">
+<meta name="app-build" content="202611301555">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Aliança">
 <title>CRM Aliança - by Capacity Case</title>
@@ -1164,8 +1164,20 @@ let calMonth = new Date(); calMonth.setDate(1);
 let selectedDay = new Date();
 let agendaPersonSel = null;
 
+function erroAmigavel(m){
+  const t = String(m==null?'':m);
+  if(/failed to fetch|load failed|networkerror|network request failed|fetch failed/i.test(t)) return 'Sem internet agora. Confira a conexão e tente de novo.';
+  if(/jwt|token.*expired|not authenticated|invalid claim/i.test(t)) return 'Sua sessão expirou. Entre de novo no sistema.';
+  if(/row-level security|permission denied|violates.*policy/i.test(t)) return 'Seu acesso não permite fazer isso. Se precisar, fale com o administrador da corretora.';
+  if(/duplicate key|already exists|unique constraint/i.test(t)) return 'Isso já está cadastrado no sistema.';
+  if(/violates check|invalid input|out of range|violates not-null/i.test(t)) return 'Algum campo está com um valor que o sistema não aceita. Confira e tente de novo.';
+  if(/edge function|non-2xx|status code 5\d\d|internal server error|timeout/i.test(t)) return 'O sistema não respondeu agora. Tente de novo em instantes.';
+  return t;
+}
 function showToast(msg){
   const t = document.getElementById('toast');
+  const orig = String(msg==null?'':msg), amig = erroAmigavel(orig.replace(/^Erro:\s*/,''));
+  if(amig !== orig.replace(/^Erro:\s*/,'')){ try{ window.ACOMP && window.ACOMP.uso && window.ACOMP.uso('erro', orig.slice(0,200)); }catch(_){} msg = amig; }
   t.textContent = msg; t.style.display = 'block';
   setTimeout(()=> t.style.display='none', 2500);
 }
@@ -8265,11 +8277,13 @@ function clPremTxt(v){ if(v===''||v==null) return ''; const n = typeof v==='numb
 async function caLote(files){
   files = [...files].filter(f=>f && f.name && aiMedia(f)); if(!files.length){ showToast('Envie PDFs ou fotos das apólices.'); return; }
   const box = dlgOpen(`<div class="om-title"><div><h3>Lendo as suas apólices…</h3><div class="om-sub" id="cl-prog">Lendo 0 de ${files.length}</div></div></div><div class="dlg-body"><div class="op-more">Pode levar alguns minutos. Nada é gravado antes de você conferir.</div></div>`, true);
-  await ensurePessoas();
-  const rows = [];
-  for(let i=0;i<files.length;i++){ const pg = document.getElementById('cl-prog'); if(pg) pg.textContent = `Lendo ${i+1} de ${files.length}: ${files[i].name}`; rows.push(await caLoteLer(files[i])); }
-  const multis = rows.filter(r=>r.multi), lista = rows.filter(r=>!r.multi);
-  for(const r of lista){ const found = (r.cpf || r.nome) ? await findPessoas({cpf:r.cpf, nome:r.nome}) : []; r.match = found.find(isStrong) || null; }
+  const rows = []; let multis, lista;
+  try{
+    await ensurePessoas();
+    for(let i=0;i<files.length;i++){ const pg = document.getElementById('cl-prog'); if(pg) pg.textContent = `Lendo ${i+1} de ${files.length}: ${files[i].name}`; rows.push(await caLoteLer(files[i])); }
+    multis = rows.filter(r=>r.multi); lista = rows.filter(r=>!r.multi);
+    for(const r of lista){ const found = (r.cpf || r.nome) ? await findPessoas({cpf:r.cpf, nome:r.nome}) : []; r.match = found.find(isStrong) || null; }
+  }catch(x){ box.innerHTML = `<div class="om-title"><div><h3>Não consegui ler agora</h3><div class="om-sub">${escapeHtml(erroAmigavel(x && x.message || x))}</div></div><button data-close>✕</button></div><div class="om-foot"><span style="flex:1"></span><button class="om-save" data-close>Fechar</button></div>`; return; }
   const dup = r => r.match && (OP.apo.get ? (OP.apo.get(r.match.id)||[]) : []).some(a=>a.numero_apolice && r.numero && String(a.numero_apolice).trim()===String(r.numero).trim());
   const aviso = r => [!r.nome && !r.match ? 'de quem é' : '', !r.seguradora ? 'a seguradora' : '', !r.fim ? 'o vencimento' : ''].filter(Boolean);
   const linha = (r,i)=>{ const av = aviso(r), ja = dup(r);
@@ -10023,7 +10037,7 @@ function lembTexto(modelo, r, extra){
   const v = { primeiro_nome:lembPrimeiroNome(r.nome), corretor:lembPrimeiroNome(curUserName()), produto:ex.produto||'sua proteção', seguradora:ex.seguradora||'', vencimento:ex.vencimento?fmtDate(ex.vencimento):'', familiar:ex.familiar||'', parentesco:ex.parentesco||'familiar' };
   return String(modelo||'').replace(/ \(\{seguradora\}\)/g, v.seguradora?' ('+v.seguradora+')':'').replace(/\{(\w+)\}/g, (m,k)=>v[k]!==undefined ? v[k] : m);
 }
-async function lembModelo(momento){ const { data } = await sb.from('crm_mensagens_modelo').select('texto').eq('momento', momento).maybeSingle(); return data ? data.texto : ''; }
+async function lembModelo(momento){ const { data } = await sb.from('crm_mensagens_modelo').select('texto,corretor_id').eq('momento', momento).order('corretor_id', { ascending:true, nullsFirst:false }).limit(1); return (data && data[0] && data[0].texto) || ''; }
 async function lembFeito(r){
   const { error } = await sb.from('crm_avisos').insert({ chave:r.chave, tipo:r.tipo, pessoa_id:r.pessoa_id||null, data_aviso:r.data_ref, titulo:r.titulo, status:'feito', feito_em:new Date().toISOString(), feito_por:curUserName()||null });
   if(error && !/duplicate|unique/i.test(error.message)){ showToast('Erro: '+error.message); return false; }
@@ -10360,21 +10374,25 @@ async function flowAceite(p){
     const venc = new Date(ini+'T12:00:00'); venc.setFullYear(venc.getFullYear()+1); venc.setDate(venc.getDate()-1);
     if(box._gravou) return; b.disabled = true; b.textContent = 'Registrando…';
     try{
-      for(const x of itens){
+      box._feitas = box._feitas || new Set();
+      for(const [ix, x] of itens.entries()){
+        if(box._feitas.has(ix)) continue;
         const { error } = await sb.from('crm_apolices').insert({ pessoa_id:p.id, seguradora:x.seg, tipo_seguro:x.prod||'Vida', valor_premio:Math.round(x.prem*12*100)/100, valor_cobertura:x.g.cap||null,
           data_emissao:ini, data_vencimento:ymd(venc), forma_pagamento:pag, status:'ativa', origem_apolice:'nova', vinculo_comercial:'Aliança', tipo_movimento:'nova',
           observacoes:'Venda da consultoria (Solução '+sol+'): '+x.g.cobs.slice(0,10).join(', ')+'. Número da apólice e PDF: anexar quando chegarem.' });
         if(error) throw error;
+        box._feitas.add(ix);
       }
       const agora = new Date().toISOString(), por = curUserName()||null;
       const { data: pr } = await sb.from('crm_prospeccao').select('id,status').eq('pessoa_id', p.id);
-      for(const r of (pr||[]).filter(r=>!['Virou cliente'].includes(r.status))) await sb.from('crm_prospeccao').update({ status:'Virou cliente', proxima_acao:null, updated_at:agora }).eq('id', r.id);
-      await sb.from('crm_atividades').insert({ pessoa_id:p.id, tipo:'outro', data_hora:agora, resumo:'Cliente aceitou a proposta (Solução '+sol+'): '+itens.map(x=>x.prod+' · '+x.seg+' · '+fmtMoney(x.prem)+'/mês').join('; '), resultado:'Venda fechada', responsavel:por, proxima_acao:'Anexar a apólice e enviar o Portal do cliente', proxima_data:ymdToday(), proximo_responsavel:por });
+      for(const r of (pr||[]).filter(r=>!['Virou cliente'].includes(r.status))){ const u = await sb.from('crm_prospeccao').update({ status:'Virou cliente', proxima_acao:null, updated_at:agora }).eq('id', r.id); if(u.error) throw new Error('as apólices foram gravadas, mas não consegui marcar "Virou cliente" na Prospecção ('+erroAmigavel(u.error.message)+')'); }
+      const at = await sb.from('crm_atividades').insert({ pessoa_id:p.id, tipo:'outro', data_hora:agora, resumo:'Cliente aceitou a proposta (Solução '+sol+'): '+itens.map(x=>x.prod+' · '+x.seg+' · '+fmtMoney(x.prem)+'/mês').join('; '), resultado:'Venda fechada', responsavel:por, proxima_acao:'Anexar a apólice e enviar o Portal do cliente', proxima_data:ymdToday(), proximo_responsavel:por });
+      if(at.error) throw new Error('a venda foi gravada, mas não entrou no histórico do cliente ('+erroAmigavel(at.error.message)+')');
       try{ await vdFunilDoStatus({ pessoa_id:p.id, status:'Virou cliente' }); }catch(_){}
       box._gravou = true; OP.dirty = true; if(typeof CRT!=='undefined') CRT.carregado = false; VD.ok = false;
       dlgClose(); showToast('Venda registrada: '+itens.length+' apólice'+(itens.length>1?'s':'')+' na Carteira e "Virou cliente" na Prospecção.');
       try{ await flowStatusRefresh(); }catch(_){}
-    }catch(x){ err.textContent = 'Não consegui registrar: '+(x.message||x)+' (parte pode já ter sido gravada: confira em Proteção › Apólices do cliente).'; b.disabled = false; b.textContent = 'Registrar a venda'; }
+    }catch(x){ err.textContent = 'Não consegui terminar: '+erroAmigavel(x.message||x)+'. Toque de novo em Registrar a venda: o que já foi gravado não se repete.'; b.disabled = false; b.textContent = 'Registrar a venda'; }
   });
 }
 async function flowRecusa(p){
@@ -10384,16 +10402,16 @@ async function flowRecusa(p){
       <label class="fl full" style="grid-column:1/-1"><span>O que ele disse</span><textarea id="fr-txt" rows="3"></textarea></label></div><div class="om-err" id="fr-err"></div></div>
     <div class="om-foot"><span style="flex:1"></span><button class="om-cancel" data-close>Cancelar</button><button class="om-save" id="fr-ok">Registrar</button></div>`);
   box.querySelector('#fr-ok').addEventListener('click', async e=>{
-    const mot = box.querySelector('#fr-mot').value, txt = box.querySelector('#fr-txt').value.trim(), futuro = /pensar/i.test(mot);
-    e.currentTarget.disabled = true; const agora = new Date().toISOString(), por = curUserName()||null;
+    const mot = box.querySelector('#fr-mot').value, txt = box.querySelector('#fr-txt').value.trim(), futuro = /pensar/i.test(mot), btn = e.currentTarget;
+    btn.disabled = true; const agora = new Date().toISOString(), por = curUserName()||null;
     try{
       const { data: pr } = await sb.from('crm_prospeccao').select('id,status').eq('pessoa_id', p.id);
       const aberta = (pr||[]).find(r=>!['Virou cliente','Sem interesse'].includes(r.status));
       if(!futuro){ const { error } = await sb.from('crm_nao_vendas').insert({ pessoa_id:p.id, cliente:p.nome, produto:'Proteção (consultoria)', motivo:mot, justificativa:txt||mot, prospeccao_id:aberta?aberta.id:null, data_registro:ymdToday(), criado_por:por }); if(error) throw error; }
-      if(aberta) await sb.from('crm_prospeccao').update({ status: futuro ? 'Interesse futuro' : 'Sem interesse', motivo: futuro ? 'Outro' : null, updated_at:agora }).eq('id', aberta.id);
-      await sb.from('crm_atividades').insert({ pessoa_id:p.id, tipo:'outro', data_hora:agora, resumo:'Proposta não aceita: '+mot+(txt?' · '+txt:''), resultado: futuro ? 'Conversou' : 'Sem interesse', responsavel:por, motivo_perda: futuro ? null : mot });
+      if(aberta){ const u = await sb.from('crm_prospeccao').update({ status: futuro ? 'Interesse futuro' : 'Sem interesse', motivo: futuro ? 'Outro' : null, updated_at:agora }).eq('id', aberta.id); if(u.error) throw u.error; }
+      const at = await sb.from('crm_atividades').insert({ pessoa_id:p.id, tipo:'outro', data_hora:agora, resumo:'Proposta não aceita: '+mot+(txt?' · '+txt:''), resultado: futuro ? 'Conversou' : 'Sem interesse', responsavel:por, motivo_perda: futuro ? null : mot }); if(at.error) throw at.error;
       OP.dirty = true; VD.ok = false; dlgClose(); showToast(futuro ? 'Registrado: interesse futuro.' : 'Registrado em Vendas não realizadas.');
-    }catch(x){ box.querySelector('#fr-err').textContent = 'Não consegui registrar: '+(x.message||x); e.currentTarget.disabled = false; }
+    }catch(x){ box.querySelector('#fr-err').textContent = 'Não consegui registrar: '+erroAmigavel(x.message||x); btn.disabled = false; }
   });
 }
 // apólice que é do próprio corretor (não a do concorrente anexada para análise)
@@ -10851,11 +10869,13 @@ function reuLigar(b, R, onlyMine){
     const { error } = await sb.from('crm_agenda').update({ status: veio?'realizado':'cancelado', resultado:acao, resultado_em:agora, updated_at:agora }).eq('id', a.id);
     if(error){ showToast('Erro: '+error.message); btn.disabled = false; return; }
     const st = veio ? 'Reunião realizada' : 'Desmarcou reunião';
-    if(a.origem==='prospeccao' && a.origem_id){ await sb.from('crm_prospeccao').update({ status:st, updated_at:agora }).eq('id', a.origem_id); await vdFunilDoStatus({ pessoa_id:a.pessoa_id, status:st }); }
+    let falhou = '';
+    if(a.origem==='prospeccao' && a.origem_id){ const u = await sb.from('crm_prospeccao').update({ status:st, updated_at:agora }).eq('id', a.origem_id); if(u.error) falhou = 'a Prospecção'; else { try{ await vdFunilDoStatus({ pessoa_id:a.pessoa_id, status:st }); }catch(_){} } }
     const amanha = ymd(new Date(Date.now()+86400000));
-    await sb.from('crm_atividades').insert({ pessoa_id:a.pessoa_id, tipo:'reuniao', data_hora:a.data_inicio, resumo: veio ? 'Reunião realizada (compareceu)' : 'Não compareceu à reunião marcada', resultado: veio ? 'Conversou' : 'Sem resposta', responsavel:por,
+    const at = await sb.from('crm_atividades').insert({ pessoa_id:a.pessoa_id, tipo:'reuniao', data_hora:a.data_inicio, resumo: veio ? 'Reunião realizada (compareceu)' : 'Não compareceu à reunião marcada', resultado: veio ? 'Conversou' : 'Sem resposta', responsavel:por,
       proxima_acao: veio ? 'Preparar proposta' : 'Fazer nova tentativa', proxima_data: veio ? null : amanha, proximo_responsavel: veio ? null : por });
-    OP.dirty = true; showToast(veio ? 'Reunião marcada como realizada' : 'Anotado: não compareceu. A nova tentativa ficou para amanhã.'); recarregar();
+    if(at.error) falhou = falhou ? falhou+' e o histórico' : 'o histórico do cliente';
+    OP.dirty = true; showToast(falhou ? 'A reunião foi marcada, mas não consegui atualizar '+falhou+'. Registre na ficha do cliente.' : (veio ? 'Reunião marcada como realizada' : 'Anotado: não compareceu. A nova tentativa ficou para amanhã.')); recarregar();
   }));
 }
 function reuRemarcar(a, depois){
@@ -10920,13 +10940,13 @@ function guiaPassos(d, e){
     { k:'clientes', feito:d.clientes>0, t:'Traga os seus clientes', x:d.clientes>0 ? `${d.clientes} cliente${d.clientes>1?'s':''} no sistema.` : 'Escolha acima o jeito mais fácil para você: planilha, PDFs ou um por um.' },
     { k:'apolices', feito:d.apolices>0, pulado:pulou('apolices') && !d.apolices, t:'Traga as apólices com a data de vencimento', x:d.apolices>0 ? `${d.apolices} apólice${d.apolices>1?'s':''} com vencimento.` : 'Arraste os PDFs: o sistema lê seguradora, produto, prêmio e vencimento. Você só confere.', b:'Enviar os PDFs das apólices', a:'pdfs', pular:true },
     { k:'ver', feito:!!e.viu_renovacao_em, t:'Veja quem renova nos próximos 60 dias', x:d.renovam ? `${d.renovam} apólice${d.renovam>1?'s':''} vence${d.renovam>1?'m':''} nos próximos 60 dias.` : 'A lista fica no Hoje, o primeiro item do menu.', b:'Ver quem renova', a:'hoje' },
-    { k:'msg', feito:d.msgs>0, t:'Mande a primeira mensagem de renovação', x:d.msgs>0 ? 'Feito! O sistema registrou a conversa na ficha do cliente.' : 'No Hoje, toque em WhatsApp ao lado do cliente: a mensagem vem pronta, você ajusta e envia.', b:'Escolher o cliente e mandar', a:'hoje' } ];
+    { k:'msg', feito:d.msgs>0, t:'Mande a primeira mensagem de renovação', x:d.msgs>0 ? 'Feito! O sistema registrou a conversa na ficha do cliente.' : 'No Hoje, toque em WhatsApp ao lado do cliente: a mensagem vem pronta, você ajusta e envia.', b:'Escolher o cliente e mandar', a:'hoje', pulado:pulou('msg') && !d.msgs, pular:true } ];
 }
 async function guiaRender(){
   const el = document.getElementById('comeco-body'); if(!el) return;
   const [e, d] = await Promise.all([guiaEstado(), guiaDados()]);
   GUIA.dados = d; GUIA.dadosEm = Date.now();
-  const passos = guiaPassos(d, e), feitos = passos.filter(p=>p.feito).length, prox = passos.find(p=>!p.feito && !p.pulado);
+  const passos = guiaPassos(d, e), feitos = passos.filter(p=>p.feito||p.pulado).length, prox = passos.find(p=>!p.feito && !p.pulado);
   guiaBotao(e, feitos);
   window.guiaEmCurso = !e.escondido && feitos<passos.length && e.pulados.includes('_novato');
   menuEnxuto(window.guiaEmCurso);
@@ -10962,7 +10982,7 @@ async function guiaIniciar(){
   setTimeout(()=>{ if(window.tourTalvez) window.tourTalvez(); }, 1500);   // tour do sistema na 1ª entrada (27/11/2026)
   try{
     const e = await guiaEstado(); if(e.escondido) return;
-    const d = await guiaDados(), passos = guiaPassos(d, e), feitos = passos.filter(p=>p.feito).length;
+    const d = await guiaDados(), passos = guiaPassos(d, e), feitos = passos.filter(p=>p.feito||p.pulado).length;
     if(feitos===passos.length) return;
     guiaBotao(e, feitos);
     if((!d.clientes || !d.apolices) && !e.pulados.includes('_novato')) await guiaSalvar({ pulados:[...e.pulados, '_novato'] });
@@ -11015,7 +11035,8 @@ function cadRapido(onSaved){
     if(!nome && !outro){ dlgClose(); if(feitos && onSaved) onSaved(); opHojeDialog(false); return; }   // "Pronto" sem nada preenchido: só fecha e abre o Hoje   // "Pronto" sem nada novo preenchido
     // mês e ano (o campo month dá AAAA-MM; navegador sem ele aceita 11/2026): grava no dia 1
     const vt = q('#cr-venc').value.trim(), m1 = vt.match(/^(\d{4})-(\d{2})/), m2 = vt.match(/^(\d{1,2})\/(\d{4})$/);
-    const venc = m1 ? m1[1]+'-'+m1[2]+'-01' : m2 ? m2[2]+'-'+String(m2[1]).padStart(2,'0')+'-01' : '';
+    const ultDia = (y, m) => y+'-'+String(m).padStart(2,'0')+'-'+String(new Date(Date.UTC(+y, +m, 0)).getUTCDate()).padStart(2,'0');
+    const venc = m1 ? ultDia(m1[1], +m1[2]) : m2 ? ultDia(m2[2], +m2[1]) : '';
     if(vt && !venc){ err.textContent = 'Escreva o mês e o ano assim: 11/2026.'; return; }
     if(!nome){ err.textContent = 'Escreva o nome do cliente.'; q('#cr-nome').focus(); return; }
     if(tel && dOnly(tel).length < 10){ err.textContent = 'O telefone precisa do DDD, por exemplo (11) 98888-7777.'; return; }
@@ -11170,7 +11191,7 @@ async function opHojeDialog(onlyMine){
     + (window.guiaEmCurso ? `<details class="hj-mais"><summary>Mais coisas do dia</summary>${restoDia}</details>` : restoDia)
     + `<div class="sg-row" style="margin-bottom:10px"><label class="chk"><input type="checkbox" id="hj-mine" ${onlyMine?'checked':''}> Só as minhas (${escapeHtml(me)})</label><span style="flex:1"></span><span class="tagx ${nxt<3?'warn':''}">Agenda da semana que vem: ${nxt} compromisso${nxt===1?'':'s'}${nxt<3?' — deixe-a cheia antes de a atual acabar':''}</span></div>`;
   if(typeof kbLembreteHoje==='function') kbLembreteHoje(document.getElementById('hj-body')).catch(()=>{});
-  if(renov.length) guiaEstado().then(e=>{ if(!e.viu_renovacao_em) guiaSalvar({ viu_renovacao_em:new Date().toISOString() }); }).catch(()=>{});
+  if(window.guiaProduto) guiaEstado().then(e=>{ if(!e.viu_renovacao_em) guiaSalvar({ viu_renovacao_em:new Date().toISOString() }); }).catch(()=>{});
   const b = document.getElementById('hj-body');
   b.querySelectorAll('[data-hjguia]').forEach(x=>x.addEventListener('click', ()=>{ if(x.classList.contains('hj-q-bt')){ const nb = document.querySelector('.nav-btn[data-view="operacao"]'); if(nb) nb.click(); setTimeout(()=>{ const im = document.getElementById('op-import'); if(im) im.click(); else guiaAbrir(); }, 600); } else guiaAbrir(); }));
   // "renovou?": Sim mostra a apólice e o novo vencimento para conferir; Não pergunta o motivo; nada grava antes do botão de confirmar
@@ -11488,6 +11509,10 @@ async function ensureUserName(user){
   let n = null; try{ n = localStorage.getItem('crm_nome'); }catch(e){}
   if(!n && user && user.user_metadata && user.user_metadata.nome){ n = user.user_metadata.nome; try{ localStorage.setItem('crm_nome', n); }catch(e){} }
   if(n){ sgWhoSync(n); return; }
+  // 30/11/2026: o nome já veio do cadastro (crm_usuarios.nome): usa sem perguntar, para não travar a 1ª entrada antes do tour
+  try{ const em = (user && user.email) || window._userEmail || ''; const { data } = await sb.from('crm_usuarios').select('nome').ilike('email', em).maybeSingle();
+    const nm = data && String(data.nome||'').trim();
+    if(nm && nm.length >= 2){ try{ localStorage.setItem('crm_nome', nm); }catch(e){} try{ await sb.auth.updateUser({data:{nome:nm}}); }catch(e){} sgWhoSync(nm); return; } }catch(e){}
   userNameDialog(true);
 }
 document.getElementById('who-email').style.cursor = 'pointer';
@@ -12544,7 +12569,7 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
     return p;
   }
   function ir(destino){
-    const clicar = v => { const b = document.querySelector('.nav-btn[data-view="'+v+'"]'); if(b){ b.click(); return true; } return false; };
+    const clicar = v => { const b = document.querySelector('.nav-btn[data-view="'+v+'"]'); if(b && !b.dataset.off && !b.dataset.fora){ b.click(); return true; } return false; };
     const [v, sub] = String(destino).split(':');
     try{
       if(v==='vendas'){ if(typeof vdIrPara==='function') vdIrPara(sub||'pro'); else throw 0; return; }
@@ -12659,7 +12684,7 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
     bal.querySelector('.tour-x').onclick = ()=>fechar('pulou');
     bal.querySelectorAll('[data-t]').forEach(b=>b.onclick = ()=>{ const a = b.dataset.t;
       if(a==='segue') ir(i+1); else if(a==='volta') ir(i-1); else if(a==='pular') fechar('pulou'); else if(a==='depois') fechar('concluiu');
-      else if(a==='importar'){ fechar('concluiu-importar'); if(typeof guiaAbrir==='function' && window.guiaProduto) guiaAbrir(); else { nav('operacao'); setTimeout(()=>{ const im = document.getElementById('op-import'); if(im) im.click(); }, 700); } } });
+      else if(a==='importar'){ fechar('concluiu-importar'); nav('operacao'); setTimeout(()=>{ const im = document.getElementById('op-import'); if(im) im.click(); }, 700); } });
     const foco = bal.querySelector('button.pri'); if(foco) foco.focus({ preventScroll:true });
   }
   function ir(n){
@@ -12678,17 +12703,17 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
   };
   // 1ª entrada: abre sozinho (uma vez por pessoa neste navegador)
   window.tourTalvez = async function(){ try{ const k = await chave(); if(k === 'tour_v1:' || localStorage.getItem(k)) return;
-    let n = 0; const tenta = () => { if(bal) return; if(dlgAberto()){ if(++n < 60) setTimeout(tenta, 3000); return; } window.tourAbrir(true); }; setTimeout(tenta, 1200); }catch(_){} };
+    let n = 0; const tenta = () => { if(bal) return; if(dlgAberto()){ if(++n < 400) setTimeout(tenta, 3000); return; } /* espera a janela fechar (até 20 min) */ window.tourAbrir(true); }; setTimeout(tenta, 1200); }catch(_){} };
   document.addEventListener('click', e=>{ if(e.target.closest('#btn-tour')) window.tourAbrir(false); });
 })();
 </script>
 
-<script src="plataforma.js?v=202611301543"></script>
-<script src="painel.js?v=202611301543"></script>
-<script src="cobranca.js?v=202611301543"></script>
-<script src="cadastro.js?v=202611301543"></script>
-<script src="contrato.js?v=202611301543"></script>
-<script src="guarda.js?v=202611301543"></script>
-<script src="treinamento.js?v=202611301550"></script>
+<script src="plataforma.js?v=202611301555"></script>
+<script src="painel.js?v=202611301555"></script>
+<script src="cobranca.js?v=202611301555"></script>
+<script src="cadastro.js?v=202611301555"></script>
+<script src="contrato.js?v=202611301555"></script>
+<script src="guarda.js?v=202611301555"></script>
+<script src="treinamento.js?v=202611301555"></script>
 </body>
 </html>

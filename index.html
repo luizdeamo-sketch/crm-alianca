@@ -8,7 +8,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#111827">
-<meta name="app-build" content="202611301023">
+<meta name="app-build" content="202611301543">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Aliança">
 <title>CRM Aliança - by Capacity Case</title>
@@ -11172,7 +11172,7 @@ async function opHojeDialog(onlyMine){
   if(typeof kbLembreteHoje==='function') kbLembreteHoje(document.getElementById('hj-body')).catch(()=>{});
   if(renov.length) guiaEstado().then(e=>{ if(!e.viu_renovacao_em) guiaSalvar({ viu_renovacao_em:new Date().toISOString() }); }).catch(()=>{});
   const b = document.getElementById('hj-body');
-  b.querySelectorAll('[data-hjguia]').forEach(x=>x.addEventListener('click', ()=>guiaAbrir()));
+  b.querySelectorAll('[data-hjguia]').forEach(x=>x.addEventListener('click', ()=>{ if(x.classList.contains('hj-q-bt')){ const nb = document.querySelector('.nav-btn[data-view="operacao"]'); if(nb) nb.click(); setTimeout(()=>{ const im = document.getElementById('op-import'); if(im) im.click(); else guiaAbrir(); }, 600); } else guiaAbrir(); }));
   // "renovou?": Sim mostra a apólice e o novo vencimento para conferir; Não pergunta o motivo; nada grava antes do botão de confirmar
   const anotar = async (x, mud)=>{ let { error } = await sb.from('crm_atividades').update(mud).eq('id', x.id);
     if(error && 'apolice_id' in mud && /apolice_id/i.test(error.message||'')){ const { apolice_id, ...sem } = mud; ({ error } = await sb.from('crm_atividades').update(sem).eq('id', x.id)); }
@@ -11892,7 +11892,7 @@ checkSession();
     if(flushando || !FILA.length || !email()) return; flushando = true;
     const lote = FILA.splice(0, FILA.length);
     try{ const { error } = await sb.from('uso_eventos').insert(lote); if(error) throw error; }
-    catch(e){ FILA.unshift(...lote); if(FILA.length > 500) FILA.splice(0, FILA.length-500); }
+    catch(e){ if(!(e && (e.code==='23514' || e.code==='22P02' || /violates|invalid/i.test(e.message||'')))) { FILA.unshift(...lote); if(FILA.length > 500) FILA.splice(0, FILA.length-500); } }
     flushando = false;
   }
   A.flush = flush;
@@ -12683,12 +12683,12 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
 })();
 </script>
 
-<script src="plataforma.js?v=202611301023"></script>
-<script src="painel.js?v=202611301023"></script>
-<script src="cobranca.js?v=202611301023"></script>
-<script src="cadastro.js?v=202611301023"></script>
-<script src="contrato.js?v=202611301023"></script>
-<script src="guarda.js?v=202611301023"></script>
-<script src="treinamento.js?v=202611301023"></script>
+<script src="plataforma.js?v=202611301543"></script>
+<script src="painel.js?v=202611301543"></script>
+<script src="cobranca.js?v=202611301543"></script>
+<script src="cadastro.js?v=202611301543"></script>
+<script src="contrato.js?v=202611301543"></script>
+<script src="guarda.js?v=202611301543"></script>
+<script src="treinamento.js?v=202611301543"></script>
 </body>
 </html>

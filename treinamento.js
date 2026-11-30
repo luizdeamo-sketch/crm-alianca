@@ -1,6 +1,8 @@
 /* Treinamento (27/11/2026, pedido do Luiz): área de estudo do Treinamento Comercial TCOM, SÓ para a corretora Bravita.
    - Liga sozinho quando o banco diz que a corretora atual pode usar (crm_treino_liberado(); hoje só a Bravita).
-   - O conteúdo da apostila mora no banco (crm_treino_conteudo), nunca no site, que é público.
+   - O site (público) não traz texto da Toro. O banco (crm_treino_conteudo) guarda só o roteiro de estudo de cada aula
+     (objetivos, cinco frases, checklist, tarefa) e a Conexão MetLife; o texto integral da apostila fica no PDF da Vitória
+     (decisão do Luiz, 30/11/2026, depois do Conselho).
    - Anotações, dúvidas, transcrições, insights, aulas concluídas, checklist e funil ficam em crm_treino_registros,
      um registro por aula e por corretora: caderno compartilhado (decisão do Luiz, 27/11/2026: ele ajuda a Vitória no mesmo caderno).
      Grava sozinho enquanto digita e no botão Salvar. */
@@ -127,7 +129,7 @@
 
   /* ---------- telas ---------- */
   function cabecalho() {
-    const t = [['inicio', 'Início'], ['aulas', 'Aulas'], ['notas', 'Anotações'], ['trans', 'Transcrições'], ['funil', 'Funil Hot70'], ['comb', 'Combinados'], ['consulta', 'Consulta']];
+    const t = [['inicio', 'Início'], ['aulas', 'Aulas'], ['notas', 'Anotações'], ['trans', 'Transcrições'], ['funil', 'Funil Hot70'], ['consulta', 'Consulta']];
     const at = S.tela === 'aula' ? 'aulas' : S.tela;
     return '<div class="tr-tabs" role="tablist" aria-label="Áreas do treinamento">' + t.map(([k, l]) => `<button type="button" class="tr-tab${k === at ? ' on' : ''}" role="tab" aria-selected="${k === at}" data-tr-tela="${k}">${l}</button>`).join('') + '</div>';
   }
@@ -139,7 +141,7 @@
 <section class="tr-card" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center;">
   <div style="flex:1 1 420px;min-width:0;"><p class="tr-lbl">Toro Assessoria · em parceria com MetLife</p>
   <h2 class="tr-tit" style="font-size:26px;line-height:34px;margin:6px 0 4px;">Treinamento Comercial TCOM</h2>
-  <p class="tr-body tr-soft">13 aulas e a abertura, do primeiro telefonema à apólice emitida. Cerca de 20 dias, das 9h às 18h. Aqui ficam a apostila inteira, as suas anotações, as transcrições das aulas presenciais e os insights de cada dia.</p></div>
+  <p class="tr-body tr-soft">13 aulas e a abertura, do primeiro telefonema à apólice emitida. Cerca de 20 dias, das 9h às 18h. Aqui ficam o roteiro de estudo de cada aula, as suas anotações, as transcrições das aulas presenciais e os insights de cada dia. O texto completo de cada aula está na apostila em PDF.</p></div>
   <div style="display:flex;gap:24px;flex-wrap:wrap;">
     <div><p class="tr-lbl">Aulas concluídas</p><p class="tr-kpi">${feitas} de ${cs.length}</p></div>
     <div><p class="tr-lbl">Com anotações</p><p class="tr-kpi">${nNotas}</p></div>
@@ -160,13 +162,7 @@ ${p ? `<section class="tr-card" style="display:flex;flex-direction:column;gap:12
 <section class="tr-card" style="display:flex;flex-direction:column;gap:10px;">
   <p class="tr-lbl">Gravação das aulas</p><h3 class="tr-h2">Plaud: só duas coisas</h3>
   <ul class="tr-ul"><li class="tr-body">Apertar para gravar quando a aula começar e parar quando acabar.</li><li class="tr-body">Carregar o Plaud toda noite.</li></ul>
-  <p class="tr-small">A transcrição de cada aula aparece na própria aula, na aba Transcrição, e os insights na aba Insights.</p>
-</section>
-<section class="tr-card" style="display:flex;flex-direction:column;gap:10px;">
-  <p class="tr-lbl">Rotinas do escritório</p>
-  <div style="overflow-x:auto;"><table class="tr-t"><thead><tr><th>Dia</th><th>Horário</th><th>Atividade</th></tr></thead><tbody>
-  <tr><td><strong>Segunda</strong></td><td>9h às 10h</td><td>Reunião de agência</td></tr><tr><td><strong>Sexta</strong></td><td>8h às 9h</td><td>Treinamento comercial</td></tr><tr><td><strong>Sexta</strong></td><td>A partir das 9h</td><td>ABfone (agendamentos por telefone)</td></tr></tbody></table></div>
-  <p class="tr-small">As demais rotinas são definidas pela unidade e pelo Representante de Negócios.</p>
+  <p class="tr-small">O Luiz transcreve a gravação e coloca na própria aula, na aba Transcrição, com os insights na aba Insights.</p>
 </section>
 <section class="tr-card" style="display:flex;flex-direction:column;gap:10px;">
   <p class="tr-lbl">Todo dia, antes de ir para casa</p>
@@ -188,14 +184,14 @@ ${p ? `<section class="tr-card" style="display:flex;flex-direction:column;gap:12
     return `<p class="tr-small">${out.length ? out.length + (out.length === 40 ? '+' : '') + ' trechos encontrados' : 'Nada encontrado para essa busca.'}</p><div style="display:flex;flex-direction:column;gap:4px;">${out.join('')}</div>`;
   }
   function telaAulas() {
-    return `<div class="tr-card" style="display:flex;flex-direction:column;gap:10px;"><label class="tr-lbl" for="tr-busca">Buscar na apostila inteira</label>
+    return `<div class="tr-card" style="display:flex;flex-direction:column;gap:10px;"><label class="tr-lbl" for="tr-busca">Buscar no treinamento</label>
 <input id="tr-busca" class="tr-num" type="search" placeholder="Ex.: SPIN, objeção, DPS, Hot70, carência" value="${esc(S.busca)}"><div id="tr-busca-res">${resultadosBusca()}</div></div>
-<div class="tr-gridf">${cursos().map((a) => cartaoAula(a, `<div class="tr-row"><span class="tr-small">${nPag(a)} páginas na apostila</span><button type="button" class="tr-btn" data-tr-aula="${a.id}">Abrir</button></div>`)).join('')}</div>`;
+<div class="tr-gridf">${cursos().map((a) => cartaoAula(a, `<div class="tr-row"><span class="tr-small">${esc(a.paginas_pdf ? 'Apostila, págs. ' + a.paginas_pdf : '')}</span><button type="button" class="tr-btn" data-tr-aula="${a.id}">Abrir</button></div>`)).join('')}</div>`;
   }
   function telaAula() {
     const a = achar(S.aula) || cursos()[0]; if (!a) return '';
     const r = reg(a.id), pags = a.paginas || [], pi = Math.min(S.pag, Math.max(0, pags.length - 1)), pg = pags[pi] || { rotulo: '', pdf: '', texto: '' };
-    const abasDef = a.tipo === 'aula' ? [['apostila', 'Apostila'], ['resumo', 'Resumo'], ['notas', 'Minhas anotações'], ['trans', 'Transcrição'], ['insights', 'Insights'], ['tarefa', 'Tarefa de campo']] : [['apostila', 'Conteúdo'], ['notas', 'Minhas anotações']];
+    const abasDef = a.tipo === 'aula' ? [['apostila', 'Apostila (PDF)'], ['resumo', 'Resumo'], ['notas', 'Minhas anotações'], ['trans', 'Transcrição'], ['insights', 'Insights'], ['tarefa', 'Tarefa de campo']] : [['apostila', 'Conteúdo'], ['notas', 'Minhas anotações']];
     const aba = abasDef.some(([k]) => k === S.aba) ? S.aba : 'apostila';
     const nav = cursos().map((x) => { const rx = reg(x.id), on = x.id === a.id; return `<button type="button" class="tr-step${on ? ' on' : ''}" data-tr-aula="${x.id}"><span class="tr-bola${rx.feita ? ' ok' : (on ? ' at' : '')}" aria-hidden="true"></span><span style="min-width:0;"><span class="tr-small" style="display:block;">${esc(rot(x))}</span>${esc(x.titulo)}</span></button>`; }).join('')
       + '<p class="tr-lbl" style="padding:12px 10px 6px;">Consulta</p>' + apend().map((x) => `<button type="button" class="tr-step${x.id === a.id ? ' on' : ''}" data-tr-aula="${x.id}"><span>${esc(x.titulo)}</span></button>`).join('');
@@ -215,7 +211,7 @@ ${p ? `<section class="tr-card" style="display:flex;flex-direction:column;gap:12
 <textarea id="tr-duv" class="tr-campo" rows="4" data-tr-campo="duvidas" placeholder="Uma dúvida por linha">${esc(r.duvidas)}</textarea>
 <div class="tr-row"><span class="tr-small" id="tr-info">${palavras(r.nota)} palavras · grava sozinho enquanto você digita</span><button type="button" class="tr-btn p" data-tr-salvar="nota,duvidas">Salvar</button></div></div>`;
     else if (aba === 'trans') corpo = `<div class="tr-card" style="display:flex;flex-direction:column;gap:10px;"><p class="tr-lbl">Transcrição da aula presencial</p>
-${(r.transcricao || '').trim() ? '' : '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:16px;"><p class="tr-h2">Ainda sem transcrição desta aula</p><p class="tr-body tr-soft" style="margin-top:4px;">A aula é gravada no Plaud. A transcrição entra aqui, com a data e o tema do dia.</p></div>'}
+${(r.transcricao || '').trim() ? '' : '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:16px;"><p class="tr-h2">Ainda sem transcrição desta aula</p><p class="tr-body tr-soft" style="margin-top:4px;">A aula é gravada no Plaud. O Luiz transcreve e coloca aqui, com a data e o tema do dia.</p></div>'}
 <label class="tr-lbl" for="tr-trans">Texto da transcrição</label>
 <textarea id="tr-trans" class="tr-campo" rows="14" data-tr-campo="transcricao" placeholder="Cole aqui a transcrição do Plaud">${esc(r.transcricao)}</textarea>
 <div class="tr-row"><span class="tr-small" id="tr-info">${(r.transcricao || '').trim() ? palavras(r.transcricao) + ' palavras' : 'Nenhuma transcrição ainda'}</span><button type="button" class="tr-btn p" data-tr-salvar="transcricao">Salvar</button></div></div>`;
@@ -239,7 +235,7 @@ ${corpo}</div></div>`;
     return `<div class="tr-gridf">${cursos().map((a) => { const n = (reg(a.id).nota || '').trim(); return `<article class="tr-card" style="display:flex;flex-direction:column;gap:8px;"><p class="tr-lbl">${esc(rot(a))}</p><h3 class="tr-h2">${esc(a.titulo)}</h3><p class="tr-body tr-soft" style="flex-grow:1;white-space:pre-line;">${esc(n ? n.slice(0, 220) + (n.length > 220 ? '…' : '') : 'Sem anotações ainda.')}</p><div><button type="button" class="tr-btn" data-tr-aula="${a.id}" data-tr-aba="notas">Abrir anotações</button></div></article>`; }).join('')}</div>`;
   }
   function telaTrans() {
-    return `<div class="tr-card"><p class="tr-h2">Como funciona</p><p class="tr-body tr-soft" style="margin-top:4px;">1. A aula é gravada no Plaud: gravar quando começa, parar quando acaba. 2. O Plaud carrega à noite. 3. A transcrição entra na aula do dia. 4. Os insights da aula aparecem na aba Insights.</p></div>
+    return `<div class="tr-card"><p class="tr-h2">Como funciona</p><p class="tr-body tr-soft" style="margin-top:4px;">1. A aula é gravada no Plaud: gravar quando começa, parar quando acaba. 2. Carregar o Plaud à noite. 3. O Luiz transcreve e coloca na aula do dia. 4. Os insights da aula aparecem na aba Insights.</p></div>
 <div class="tr-card" style="padding:0;overflow-x:auto;"><table class="tr-t"><thead><tr><th>Aula</th><th>Tema</th><th>Transcrição</th><th>Insights</th><th></th></tr></thead><tbody>${cursos().map((a) => { const r = reg(a.id), t = (r.transcricao || '').trim(), i = (r.insights || '').trim(); return `<tr><td style="white-space:nowrap;"><strong>${esc(rot(a))}</strong></td><td>${esc(a.titulo)}</td><td class="${t ? 'tr-ok' : 'tr-small'}">${t ? 'Transcrita · ' + palavras(t) + ' palavras' : 'Sem gravação ainda'}</td><td class="${i ? 'tr-ok' : 'tr-small'}">${i ? 'Prontos' : '—'}</td><td style="text-align:right;"><button type="button" class="tr-btn" data-tr-aula="${a.id}" data-tr-aba="trans">Abrir</button></td></tr>`; }).join('')}</tbody></table></div>`;
   }
   function telaFunil() {
@@ -255,18 +251,6 @@ ${corpo}</div></div>`;
 <section class="tr-card" style="display:flex;flex-direction:column;gap:12px;"><p class="tr-lbl">Taxas de conversão</p><div style="overflow-x:auto;"><table class="tr-t"><thead><tr><th>Passagem</th><th>Minha taxa</th><th>Taxa do Hot70</th></tr></thead><tbody>${linhas}</tbody></table></div>
 <p class="tr-body"><strong>${garg}</strong></p><p class="tr-small">Encontrar o gargalo e treinar aquela etapa é a tarefa da Aula 2.</p></section></div>`;
   }
-  function telaComb() {
-    return `<div class="tr-grid">
-<section class="tr-card" style="grid-column:1/-1;"><p class="tr-lbl">Toro Assessoria · Treinamento Comercial</p><h2 class="tr-tit" style="font-size:20px;line-height:28px;margin:6px 0;">Boas-vindas ao Treinamento Comercial</h2><p class="tr-body tr-soft">A Toro nasceu dos Riders, uma das equipes mais premiadas e produtivas da história da MetLife. Nas próximas semanas: rotina, prospecção, ABfone, visitas, montagem de planos e fechamento.</p></section>
-<section class="tr-card" style="display:flex;flex-direction:column;gap:8px;"><p class="tr-lbl">01 · Formato</p><p class="tr-body"><strong>Duração:</strong> cerca de 20 dias.</p><p class="tr-body"><strong>Horário:</strong> das 9h às 18h, com intervalo para almoço.</p><p class="tr-body tr-soft">Aulas, exercícios práticos, montagem de planos a partir de perfis de clientes e roleplays de atendimento e fechamento. Os planos montados são avaliados.</p></section>
-<section class="tr-card" style="display:flex;flex-direction:column;gap:8px;"><p class="tr-lbl">03 · Combinados</p><p class="tr-body"><strong>Pontualidade:</strong> chegar alguns minutos antes, já instalada e pronta.</p><p class="tr-body"><strong>Presença:</strong> o conteúdo é sequencial. Imprevisto real: avisar antes o Representante de Negócios.</p><p class="tr-body"><strong>Dress code:</strong> vestida como para visitar um cliente.</p><p class="tr-body"><strong>Foco:</strong> celular guardado e no silencioso nas aulas.</p><p class="tr-body"><strong>Participação:</strong> perguntar, errar no roleplay, pedir feedback.</p></section>
-<section class="tr-card" style="display:flex;flex-direction:column;gap:8px;"><p class="tr-lbl">04 · Materiais desde o primeiro dia</p><div class="tr-mat"><div><p class="tr-body"><strong>iPad Air 13"</strong></p><p class="tr-small">Carregado, com carregador</p></div><div><p class="tr-body"><strong>Apple Pencil</strong></p><p class="tr-small">Compatível e pareada</p></div><div><p class="tr-body"><strong>Capa e teclado</strong></p><p class="tr-small">Para o iPad</p></div><div><p class="tr-body"><strong>Notability</strong></p><p class="tr-small">Instalado e funcionando</p></div></div><p class="tr-small">O Notability é usado em todas as apresentações, no treinamento e depois em cada visita.</p></section>
-<section class="tr-card" style="display:flex;flex-direction:column;gap:8px;"><p class="tr-lbl">05 · O aprendizado é responsabilidade sua</p><p class="tr-body tr-soft">A Toro entrega o método, os produtos, os roteiros e as ferramentas. A postura e a velocidade do aprendizado dependem de você. Não espere ser chamada para treinar: roleplay com os colegas e com o Representante de Negócios.</p></section>
-<section class="tr-card" style="display:flex;flex-direction:column;gap:8px;"><p class="tr-lbl">06 · Como funciona o escritório</p><p class="tr-body"><strong>Mensalidade: R$ 550,00 por mês.</strong> A cobrança começa no mês seguinte ao início (quem começa em novembro paga a primeira em dezembro) e segue enquanto estiver ativa na seguradora.</p><p class="tr-small">Parte vai para a estrutura do escritório e das atividades, parte para os reconhecimentos individuais da Toro, que não têm relação com as premiações da MetLife.</p></section>
-<section class="tr-card" style="display:flex;flex-direction:column;gap:8px;"><p class="tr-lbl">07 · Depois do treinamento</p><ol class="tr-ul" style="padding-left:20px;"><li class="tr-body"><strong>Treinamento Comercial:</strong> método, produtos e prática em sala.</li><li class="tr-body"><strong>Início da atividade:</strong> começa no ABfone Power.</li><li class="tr-body"><strong>Processo Shadow:</strong> no primeiro mês, o Representante de Negócios acompanha de perto, do agendamento ao fechamento.</li><li class="tr-body"><strong>Parceria contínua:</strong> apoio durante toda a carreira.</li></ol></section>
-<section class="tr-card" style="display:flex;flex-direction:column;gap:8px;"><p class="tr-lbl">08 · Mentalidade</p><p class="tr-body"><strong>Consistência vence talento:</strong> resultado vem da rotina cumprida todos os dias.</p><p class="tr-body"><strong>O "não" faz parte do processo:</strong> cada tentativa aproxima da próxima venda.</p><p class="tr-body"><strong>Você não está sozinha:</strong> colegas de turma, Representante de Negócios e liderança da Toro.</p></section>
-<section class="tr-card" style="grid-column:1/-1;display:flex;flex-direction:column;gap:8px;"><p class="tr-lbl">Documento de boas-vindas completo</p><div class="tr-txt" style="font-size:13px;">${esc((S.dados && S.dados.boas_vindas_texto || '').replace(/\n•\s*/g, '\n').trim())}</div></section></div>`;
-  }
   function telaConsulta() {
     const ap = apend(), c = ap.find((x) => x.id === S.consId) || ap[0] || { titulo: '', paginas: [] };
     const q = S.consBusca.trim().toLowerCase(), ps = (c.paginas || []).filter((p) => !q || (p.texto || '').toLowerCase().indexOf(q) >= 0);
@@ -278,8 +262,8 @@ ${ps.map((p) => `<article class="tr-card" style="display:flex;flex-direction:col
   function render() {
     if (!view) return;
     if (!S.dados) { view.innerHTML = '<div class="tr-wrap"><p class="tr-body tr-soft">Carregando o treinamento…</p></div>'; return; }
-    const telas = { inicio: telaInicio, aulas: telaAulas, aula: telaAula, notas: telaNotas, trans: telaTrans, funil: telaFunil, comb: telaComb, consulta: telaConsulta };
-    view.innerHTML = cabecalho() + '<div class="tr-wrap">' + (telas[S.tela] || telaInicio)() + '<p class="tr-small">Conteúdo: Apostila TCOM 2026 (Toro Assessoria em parceria com MetLife), 133 páginas, e documento de boas-vindas. Uso de estudo.</p></div>';
+    const telas = { inicio: telaInicio, aulas: telaAulas, aula: telaAula, notas: telaNotas, trans: telaTrans, funil: telaFunil, consulta: telaConsulta };
+    view.innerHTML = cabecalho() + '<div class="tr-wrap">' + (telas[S.tela] || telaInicio)() + '<p class="tr-small">Roteiro de estudo e anotações da Vitória. O texto completo das aulas está na apostila em PDF da Toro.</p></div>';
   }
 
   /* ---------- eventos (um ouvinte só, na tela) ---------- */

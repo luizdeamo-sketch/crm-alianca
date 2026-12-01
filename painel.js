@@ -171,7 +171,8 @@
       ${feitos.length ? `<details><summary><b>Já decididos (${feitos.length})</b></summary><div style="display:grid;gap:10px;margin-top:10px">${feitos.map(cartao).join('')}</div></details>` : ''}
     </section>`;
   }
-  function conviteGratis(r) {
+  function conviteGratis(r) { return semEmoji(conviteGratisBase(r)) + assinatura(); }
+  function conviteGratisBase(r) {
     const nome1 = String(r.nome || '').split(' ')[0], cod = codFmt(r.codigo_acesso);
     return `Olá, ${nome1}! 🎉 Seu acesso gratuito ao *CRM Aliança - by Capacity Case* foi liberado.
 
@@ -224,7 +225,12 @@ ${linkCadastro(r.codigo_indicacao)}`;
     if (Number(c.clientes) < 10) return { k: 'poucos', cor: '#2f6fb5', t: 'Começou: ' + c.clientes + ' cliente(s)', d: c.apolices + ' apólice(s)' };
     return { k: 'usando', cor: '#1f7a4d', t: 'Usando: ' + c.clientes + ' clientes', d: c.apolices + ' apólice(s)' };
   }
-  function msgDe(c, fase, cod) {
+  // assinatura de quem está mandando (Luiz e Amanda são cofundadores do CRM Aliança)
+  const assinatura = () => /amanda/i.test(window._userEmail || '') ? '\n\nÉ um prazer ter você aqui comigo. Sou a Amanda Strapasson, cofundadora do CRM Aliança, e estou aqui para te ajudar.'
+    : '\n\nÉ um prazer ter você aqui comigo. Sou o Luiz Amo, cofundador do CRM Aliança, e estou aqui para te ajudar.';
+  const semEmoji = (t) => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  function msgDe(c, fase, cod) { return semEmoji(msgDeBase(c, fase, cod)) + assinatura(); }
+  function msgDeBase(c, fase, cod) {
     const n1 = String(c.admin_nome || c.nome || '').split(' ')[0], link = linkCorretora(c.slug), ind = c.cod_indicacao ? '\n\nConhece outro corretor que ia gostar? Este é o seu link de indicação:\n' + linkCadastro(c.cod_indicacao) : '';
     if (fase.k === 'acesso') return `Oi, ${n1}! Tudo bem? 😊\n\nSeu acesso gratuito ao *CRM Aliança* está pronto, só falta você entrar:\n\n1. Abra ${link}\n2. Toque em *"Primeiro acesso: criar minha senha"*\n3. Use o e-mail ${c.admin_email}${cod ? ' e o código *' + cod + '* (vale por 48 horas)' : ''}\n4. Crie a sua senha\n\nQualquer coisa, me chama aqui! 🙌`;
     if (fase.k === 'zero') return `Oi, ${n1}! Tudo bem? 😊\n\nVi que você já entrou no CRM Aliança, que bom! Como você está começando a carteira agora, tem uma opção pensada para isso: em *Primeiros passos › 🌱 Estou começando agora*.\n\nAli você anota as pessoas que conhece e quem te indicaram (nome, telefone e quem indicou) e o sistema monta a sua *lista da semana para ligar*. Quando alguém virar cliente, a apólice entra e ele já cuida da renovação e do pós-venda.\n\nSe quiser, te mostro em 10 minutos por chamada como fazer os seus primeiros 10 contatos. Me fala um horário bom! 🙌\n\nSeu link: ${link}`;

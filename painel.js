@@ -117,7 +117,7 @@
     const revisao = lista.filter((c) => c.contrato && c.contrato.status === 'revisao').length, aguardando = lista.filter((c) => c.contrato && c.contrato.status === 'pendente').length;
     raiz.innerHTML = `
       <header class="pp"><div><h2>🏢 Painel da Plataforma</h2><small>Clientes, contratos, planos e administradores. Nenhum dado dos clientes deles aparece aqui.</small></div>
-        <div class="pp-abas"><button data-aba="cadastros" class="${EST.aba === 'cadastros' ? 'on' : ''}">Cadastros${(EST.solic || []).filter((x) => x.status === 'pendente').length ? ' (' + (EST.solic || []).filter((x) => x.status === 'pendente').length + ')' : ''}</button><button data-aba="corretoras" class="${EST.aba === 'corretoras' ? 'on' : ''}">Corretoras</button><button data-aba="usuarios" class="${EST.aba === 'usuarios' ? 'on' : ''}">Administradores</button><button data-aba="contrato" class="${EST.aba === 'contrato' ? 'on' : ''}">Contrato</button><button data-aba="sugestoes" class="${EST.aba === 'sugestoes' ? 'on' : ''}">Sugestões${(EST.sugPend || 0) ? ' (' + EST.sugPend + ')' : ''}</button><button data-aba="historico" class="${EST.aba === 'historico' ? 'on' : ''}">Histórico</button><button class="pp-fechar" id="pp-fechar">✕ Voltar ao sistema</button></div></header>
+        <div class="pp-abas"><button data-aba="acompanhar" class="${EST.aba === 'acompanhar' ? 'on' : ''}">Acompanhamento</button><button data-aba="cadastros" class="${EST.aba === 'cadastros' ? 'on' : ''}">Cadastros${(EST.solic || []).filter((x) => x.status === 'pendente').length ? ' (' + (EST.solic || []).filter((x) => x.status === 'pendente').length + ')' : ''}</button><button data-aba="corretoras" class="${EST.aba === 'corretoras' ? 'on' : ''}">Corretoras</button><button data-aba="usuarios" class="${EST.aba === 'usuarios' ? 'on' : ''}">Administradores</button><button data-aba="contrato" class="${EST.aba === 'contrato' ? 'on' : ''}">Contrato</button><button data-aba="sugestoes" class="${EST.aba === 'sugestoes' ? 'on' : ''}">Sugestões${(EST.sugPend || 0) ? ' (' + EST.sugPend + ')' : ''}</button><button data-aba="historico" class="${EST.aba === 'historico' ? 'on' : ''}">Histórico</button><button class="pp-fechar" id="pp-fechar">✕ Voltar ao sistema</button></div></header>
       <main>
         <div class="kpis">
           <div class="kpi"><b>${ativas}</b><span>corretoras ativas</span></div>
@@ -130,14 +130,15 @@
         </div>
         ${alertasEntrada()}
         ${EST.aviso || ''}
-        ${EST.aba === 'cadastros' ? telaCadastros() : EST.aba === 'corretoras' ? telaCorretoras() : EST.aba === 'pagamentos' ? telaPagamentos() : EST.aba === 'contrato' ? telaContrato() : EST.aba === 'historico' ? telaHistorico() : EST.aba === 'sugestoes' ? telaSugestoes() : telaUsuarios()}
+        ${EST.aba === 'acompanhar' ? telaAcompanhar() : EST.aba === 'cadastros' ? telaCadastros() : EST.aba === 'corretoras' ? telaCorretoras() : EST.aba === 'pagamentos' ? telaPagamentos() : EST.aba === 'contrato' ? telaContrato() : EST.aba === 'historico' ? telaHistorico() : EST.aba === 'sugestoes' ? telaSugestoes() : telaUsuarios()}
       </main>`;
     raiz.querySelector('#pp-fechar').onclick = fechar;
     raiz.querySelectorAll('[data-aba]').forEach((b) => b.onclick = async () => { EST.aba = b.dataset.aba; EST.aviso = '';
       if (EST.aba === 'historico') { try { EST.historico = await rpc('crm_plataforma_historico', { p_corretor: EST.histFiltro || null, p_limite: 500 }); } catch (err) { alert(err.message); return; } }
       if (EST.aba === 'sugestoes') { try { await carregarSugestoes(); } catch (err) { alert(err.message); return; } }
+      if (EST.aba === 'acompanhar') { try { EST.acomp = (await rpc('crm_plataforma_acompanhamento')) || []; } catch (err) { alert(err.message); return; } }
       desenhar(); });
-    if (EST.aba === 'cadastros') ligarCadastros(); else if (EST.aba === 'corretoras') ligarCorretoras(); else if (EST.aba === 'pagamentos') ligarPagamentos(); else if (EST.aba === 'contrato') ligarContrato(); else if (EST.aba === 'historico') ligarHistorico(); else if (EST.aba === 'sugestoes') ligarSugestoes(); else ligarUsuarios();
+    if (EST.aba === 'acompanhar') ligarAcompanhar(); else if (EST.aba === 'cadastros') ligarCadastros(); else if (EST.aba === 'corretoras') ligarCorretoras(); else if (EST.aba === 'pagamentos') ligarPagamentos(); else if (EST.aba === 'contrato') ligarContrato(); else if (EST.aba === 'historico') ligarHistorico(); else if (EST.aba === 'sugestoes') ligarSugestoes(); else ligarUsuarios();
   }
 
   /* ---------- cadastro aberto (27/11/2026, pedido do Luiz): pedidos de acesso gratuito e códigos de indicação ---------- */
@@ -210,6 +211,55 @@ ${linkCadastro(r.codigo_indicacao)}`;
       let c; try { c = await rpc('crm_plataforma_indicador_criar', { p_nome: nome, p_codigo: cod || null }); } catch (err) { alert(err.message); return; }
       recarregar(`<div class="aviso">Código <b>${esc(c)}</b> criado. Link para mandar: <b>${esc(linkCadastro(c))}</b></div>`);
     };
+  }
+
+  /* ---------- acompanhamento dos corretores (01/12/2026, pedido do Luiz): a fase de cada um e a mensagem certa, pronta para o WhatsApp ---------- */
+  const diasDesde = (d) => d ? Math.floor((Date.now() - new Date(d).getTime()) / 86400000) : null;
+  function faseDe(c) {
+    const semCarteira = /nenhum/i.test(c.clientes_faixa || '');
+    if (!c.ultimo_login) return { k: 'acesso', cor: '#c23636', t: 'Ainda não entrou', d: c.primeiro_acesso_ate && new Date(c.primeiro_acesso_ate) > new Date() ? 'código de acesso válido até ' + quando(c.primeiro_acesso_ate) : 'código de acesso vencido' };
+    const parado = diasDesde(c.ultimo_uso || c.ultimo_login);
+    if (parado >= 7) return { k: 'parado', cor: '#c8790b', t: 'Parado há ' + parado + ' dias', d: c.clientes + ' cliente(s)' };
+    if (!Number(c.clientes)) return { k: semCarteira ? 'zero' : 'importar', cor: '#c8790b', t: 'Entrou, ainda sem clientes', d: semCarteira ? 'disse no cadastro que ainda não tem carteira' : 'tem carteira para trazer' };
+    if (Number(c.clientes) < 10) return { k: 'poucos', cor: '#2f6fb5', t: 'Começou: ' + c.clientes + ' cliente(s)', d: c.apolices + ' apólice(s)' };
+    return { k: 'usando', cor: '#1f7a4d', t: 'Usando: ' + c.clientes + ' clientes', d: c.apolices + ' apólice(s)' };
+  }
+  function msgDe(c, fase, cod) {
+    const n1 = String(c.admin_nome || c.nome || '').split(' ')[0], link = linkCorretora(c.slug), ind = c.cod_indicacao ? '\n\nConhece outro corretor que ia gostar? Este é o seu link de indicação:\n' + linkCadastro(c.cod_indicacao) : '';
+    if (fase.k === 'acesso') return `Oi, ${n1}! Tudo bem? 😊\n\nSeu acesso gratuito ao *CRM Aliança* está pronto, só falta você entrar:\n\n1. Abra ${link}\n2. Toque em *"Primeiro acesso: criar minha senha"*\n3. Use o e-mail ${c.admin_email}${cod ? ' e o código *' + cod + '* (vale por 48 horas)' : ''}\n4. Crie a sua senha\n\nQualquer coisa, me chama aqui! 🙌`;
+    if (fase.k === 'zero') return `Oi, ${n1}! Tudo bem? 😊\n\nVi que você já entrou no CRM Aliança, que bom! Como você está começando a carteira agora, tem uma opção pensada para isso: em *Primeiros passos › 🌱 Estou começando agora*.\n\nAli você anota as pessoas que conhece e quem te indicaram (nome, telefone e quem indicou) e o sistema monta a sua *lista da semana para ligar*. Quando alguém virar cliente, a apólice entra e ele já cuida da renovação e do pós-venda.\n\nSe quiser, te mostro em 10 minutos por chamada como fazer os seus primeiros 10 contatos. Me fala um horário bom! 🙌\n\nSeu link: ${link}`;
+    if (fase.k === 'importar') return `Oi, ${n1}! Tudo bem? 😊\n\nVi que você já entrou no CRM Aliança! O próximo passo é trazer os seus clientes: em *Clientes › Importar carteira*, mande a planilha que você já usa, do jeito que ela está, ou arraste vários PDFs de apólice juntos. O sistema lê, você confere e grava.\n\nEm 2 minutos ele mostra quem renova primeiro e quanto você deve receber de comissão.\n\nSe quiser, faço isso com você em 10 minutos por chamada. É só me chamar!\n\nSeu link: ${link}`;
+    if (fase.k === 'poucos') return `Oi, ${n1}! Tudo bem? 😊\n\nQue bom que você já começou a usar o CRM Aliança! 🎉\n\nUma dica para ganhar tempo: em vez de lançar uma apólice por vez, traga *a carteira toda de uma vez*. Em *Clientes › Importar carteira*, mande a planilha que você já usa, do jeito que ela está, ou arraste vários PDFs de apólice juntos.\n\nDepois disso ele mostra quem renova primeiro, quanto você deve receber de comissão e deixa as mensagens de aniversário e pós-venda prontas.\n\nSe quiser, faço isso com você em 10 minutos por chamada. É só me chamar!`;
+    if (fase.k === 'parado') return `Oi, ${n1}! Tudo bem? 😊\n\nFaz alguns dias que você não passa no CRM Aliança. Saíram melhorias novas (toda segunda tem versão nova) e queria saber: tem alguma coisa que está atrapalhando ou faltando para você?\n\nPode me falar sem cerimônia, é assim que o sistema melhora. 🙌\n\nSeu link: ${link}`;
+    return `Oi, ${n1}! Tudo bem? 😊\n\nVi que a sua carteira já está no CRM Aliança, que ótimo! 🎉 Duas coisas que fazem diferença agora:\n\n• *Portal do cliente*: na ficha de cada cliente, o botão 📨 gera um link com a sua marca para ele ver os seguros e baixar a apólice.\n• *Mensagens*: o sistema lembra aniversários e datas especiais, com a mensagem pronta.\n\nComo está sendo para você? Tem alguma coisa que eu possa melhorar?${ind}`;
+  }
+  function telaAcompanhar() {
+    const L = EST.acomp || [];
+    const linhas = L.map((c, i) => { const f = faseDe(c); return `<tr>
+      <td><b>${esc(c.nome)}</b><br><small style="color:#5d6871">${esc(c.admin_nome || '')}${c.indicado_por ? ' · indicado por ' + esc(String(c.indicado_por).split(' ')[0]) : ''}</small></td>
+      <td><span class="pill" style="background:${f.cor}1a;color:${f.cor};border:1px solid ${f.cor}55">${esc(f.t)}</span><br><small style="color:#5d6871">${esc(f.d)}</small></td>
+      <td><small>Último acesso: ${c.ultimo_login ? quando(c.ultimo_uso || c.ultimo_login) : 'nunca'}<br>${c.clientes} cliente(s) · ${c.apolices} apólice(s)</small></td>
+      <td><div class="acoes"><button class="b pri" data-acmsg="${i}">💬 Mensagem</button></div></td></tr>`; }).join('');
+    return `<div class="card"><h3>Acompanhamento dos corretores</h3>
+      <p class="sub">Em que fase cada corretor do plano gratuito está e a mensagem certa para o momento dele. Toque em <b>💬 Mensagem</b>: você confere o texto e abre o WhatsApp. Só aparecem números (clientes, apólices, último acesso), nunca os dados dos clientes deles.</p>
+      <div class="tbl"><table><thead><tr><th>Corretor</th><th>Fase</th><th>Uso</th><th></th></tr></thead><tbody>${linhas || '<tr><td colspan="4">Nenhum corretor do plano gratuito ainda.</td></tr>'}</tbody></table></div></div>`;
+  }
+  function ligarAcompanhar() {
+    raiz.querySelectorAll('[data-acmsg]').forEach((b) => b.onclick = async () => {
+      const c = (EST.acomp || [])[Number(b.dataset.acmsg)]; if (!c) return; const f = faseDe(c); let cod = '';
+      if (f.k === 'acesso') {
+        const valido = c.primeiro_acesso_ate && new Date(c.primeiro_acesso_ate) > new Date();
+        if (!valido) { if (!confirm('O código de primeiro acesso de ' + c.nome + ' venceu. Gerar um novo, válido por 48 horas?')) return; try { await rpc('crm_plataforma_usuario_liberar', { p_email: c.admin_email }); } catch (err) { alert(err.message); return; } }
+        try { cod = codFmt(await rpc('crm_plataforma_codigo_acesso', { p_email: c.admin_email })); } catch (e) { cod = ''; }
+      }
+      const txt = msgDe(c, f, cod), cel = String(c.celular || '').replace(/\D/g, '');
+      EST.aviso = `<div class="aviso"><b>Mensagem para ${esc(c.nome)}</b> (${esc(f.t)}). Confira e ajuste se quiser:<textarea id="ac-txt" rows="12" style="width:100%;margin:8px 0;font:inherit;border:1px solid #e4e6e2;border-radius:10px;padding:10px">${esc(txt)}</textarea>
+        ${cel ? '<button class="b pri" id="ac-wa">Abrir no WhatsApp</button> ' : '<small style="color:#c23636">Sem celular no cadastro: copie e mande pelo WhatsApp. </small>'}<button class="b" id="ac-copiar">Copiar a mensagem</button></div>`;
+      desenhar(); window.scrollTo(0, 0);
+      const ta = raiz.querySelector('#ac-txt'), wa = raiz.querySelector('#ac-wa'), cp = raiz.querySelector('#ac-copiar');
+      if (wa) wa.onclick = () => window.open('https://wa.me/55' + cel + '?text=' + encodeURIComponent(ta.value), '_blank', 'noopener');
+      if (cp) cp.onclick = () => navigator.clipboard.writeText(ta.value).then(() => { cp.textContent = 'Copiado ✓'; });
+    });
   }
 
   /* ---------- alerta da primeira entrada (para a Amanda, todo dia; fluxo aprovado em 05/11/2026) ---------- */

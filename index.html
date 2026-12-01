@@ -8,7 +8,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#111827">
-<meta name="app-build" content="202611301555">
+<meta name="app-build" content="202612010847">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Aliança">
 <title>CRM Aliança - by Capacity Case</title>
@@ -237,6 +237,7 @@ window.ALIANCA = {
   .cl-ok-l{ display:inline-flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; } .cl-ok-l input{ width:24px; height:24px; } .cl-ok-l span{ display:none; }
   @media (max-width:820px){ #view-hoje{ padding-bottom:140px !important; } #view-hoje .hj-dir{ display:flex; margin:8px 0 0; }
     #rail.enxuto .nav-btn{ flex:1 1 0 !important; width:auto !important; min-width:0; }
+    #rail.enxuto.aberto .nav-btn{ flex:0 0 auto !important; min-width:72px; }   /* 01/12/2026: com o Mais aberto, cada tela fica legível e a barra rola */
     .cl-tab{ min-width:0 !important; } .cl-tab, .cl-tab tbody, .cl-tab tr, .cl-tab td{ display:block; width:100%; } .cl-tab thead{ display:none; }
     .cl-tab tr{ border:1px solid var(--border); border-radius:12px; margin-bottom:10px; padding:6px; } .cl-tab td{ border:0 !important; padding:4px 6px; }
     .cl-tab td[data-label]::before{ content:attr(data-label); display:block; font-size:14px; color:var(--ink-soft); font-weight:600; }
@@ -10951,11 +10952,12 @@ async function guiaRender(){
   window.guiaEmCurso = !e.escondido && feitos<passos.length && e.pulados.includes('_novato');
   menuEnxuto(window.guiaEmCurso);
   const nome = (()=>{ try{ return String(curUserName()||'').split(' ')[0]; }catch(er){ return ''; } })();
-  const portas = d.apolices ? '' : `<h3 class="gp-q">${d.clientes ? 'Traga o resto dos seus clientes:' : 'O que você tem hoje dos seus clientes?'}</h3>
+  const portas = d.apolices ? '' : `<h3 class="gp-q">${d.clientes ? 'Traga o resto dos seus clientes:' : 'O que você tem hoje dos seus clientes?'} <small style="font-weight:400;color:var(--ink-soft)">Toque no que for o seu caso.</small></h3>
     <div class="gp-portas">
       <button type="button" class="gp-porta" data-gp="planilha"><span class="gp-ico">📊</span><b>Uma planilha</b><span>Excel ou CSV com nome, telefone e apólice. O sistema mostra tudo antes de gravar.</span></button>
       <button type="button" class="gp-porta" data-gp="pdfs"><span class="gp-ico">📄</span><b>Os PDFs das apólices</b><span>Arraste vários de uma vez: o sistema lê e cria cliente e apólice.</span></button>
       <button type="button" class="gp-porta" data-gp="um"><span class="gp-ico">✍️</span><b>Nada organizado</b><span>Comece pelos clientes que renovam primeiro: nome, telefone e quando vence. Leva 1 minuto cada.</span></button>
+      <button type="button" class="gp-porta" data-gp="zero"><span class="gp-ico">🌱</span><b>Estou começando agora</b><span>Ainda não tenho carteira. Anote quem você conhece e quem te indicaram: o sistema monta a sua lista da semana para ligar.</span></button>
     </div>`;
   const topo = feitos===passos.length
     ? `<h2 class="gp-h">Pronto! Você já usa o CRM no dia a dia.</h2><p class="gp-sub">Toda manhã, abra o Hoje (o primeiro item do menu): quem renova, quem faz aniversário e o que ficou para hoje.</p>`
@@ -11001,6 +11003,8 @@ document.getElementById('comeco-body').addEventListener('click', async ev=>{
   if(a==='planilha'){ const i = document.getElementById('op-import'); if(i) i.click(); }
   else if(a==='pdfs') document.getElementById('gp-file').click();
   else if(a==='um') cadRapido(()=>guiaRender());
+  else if(a==='zero'){ try{ if(typeof KB!=='undefined'){ KB.modo = 'kanban'; localStorage.setItem('kb_modo','kanban'); } }catch(_){}
+    const nb = document.querySelector('.nav-btn[data-view="operacao"]'); if(nb) nb.click(); setTimeout(()=>{ if(typeof kbNovaIndicacao==='function') kbNovaIndicacao(); }, 900); }
   else if(a==='hoje') opHojeDialog(false);
   else if(a==='esconder'){ await guiaSalvar({ escondido:true }); window.guiaEmCurso = false; menuEnxuto(false); const op = document.querySelector('.nav-btn[data-view="operacao"]'); guiaBotao(GUIA.estado, 0); if(op) op.click(); }
 });
@@ -11017,7 +11021,8 @@ function menuEnxuto(on){
   rail.classList.toggle('enxuto', !!on); if(!on) rail.classList.remove('aberto');
   mais.style.display = on ? '' : 'none';
 }
-document.getElementById('nav-mais').addEventListener('click', ()=>{ const r = document.getElementById('rail'); r.classList.toggle('aberto'); document.getElementById('nav-mais').setAttribute('aria-expanded', r.classList.contains('aberto')); });
+document.getElementById('nav-mais').addEventListener('click', ()=>{ const r = document.getElementById('rail'); r.classList.toggle('aberto'); const ab = r.classList.contains('aberto'); document.getElementById('nav-mais').setAttribute('aria-expanded', ab);
+  if(ab){ const x = r.querySelector('.nav-btn.nav-extra:not([data-off]):not([data-fora])'); if(x) setTimeout(()=>{ try{ x.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'start' }); }catch(_){ } }, 30); } });
 function cadRapido(onSaved){
   let feitos = 0;
   const box = dlgOpen(`<div class="om-title"><div><h3>Cadastrar um cliente</h3><div class="om-sub">Comece pelos que renovam primeiro. Só o nome é obrigatório; o resto você completa depois.</div></div><button data-close>✕</button></div>
@@ -12708,12 +12713,12 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
 })();
 </script>
 
-<script src="plataforma.js?v=202611301555"></script>
-<script src="painel.js?v=202611301555"></script>
-<script src="cobranca.js?v=202611301555"></script>
-<script src="cadastro.js?v=202611301555"></script>
-<script src="contrato.js?v=202611301555"></script>
-<script src="guarda.js?v=202611301555"></script>
-<script src="treinamento.js?v=202611301555"></script>
+<script src="plataforma.js?v=202612010847"></script>
+<script src="painel.js?v=202612010847"></script>
+<script src="cobranca.js?v=202612010847"></script>
+<script src="cadastro.js?v=202612010847"></script>
+<script src="contrato.js?v=202612010847"></script>
+<script src="guarda.js?v=202612010847"></script>
+<script src="treinamento.js?v=202612010847"></script>
 </body>
 </html>

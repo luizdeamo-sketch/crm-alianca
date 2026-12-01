@@ -226,7 +226,7 @@ ${linkCadastro(r.codigo_indicacao)}`;
     return { k: 'usando', cor: '#1f7a4d', t: 'Usando: ' + c.clientes + ' clientes', d: c.apolices + ' apólice(s)' };
   }
   // assinatura de quem está mandando (Luiz e Amanda são cofundadores do CRM Aliança)
-  const FECHO = '\n\nSe tiver qualquer dúvida, pode mandar pelo próprio sistema, no balãozinho de mensagem no canto da tela. Se for algo urgente, me chama aqui pelo WhatsApp.\n\nÉ um prazer ter você aqui comigo.';
+  const FECHO = '\n\nPara conhecer tudo o que o CRM Aliança faz: https://crmalianca.com.br\n\nSe tiver qualquer dúvida, pode mandar pelo próprio sistema, no balãozinho de mensagem no canto da tela. Se for algo urgente, me chama aqui pelo WhatsApp.\n\nÉ um prazer ter você aqui comigo.';
   const assinatura = () => FECHO + (/amanda/i.test(window._userEmail || '') ? '\nAmanda Strapasson\nCofundadora do CRM Aliança' : '\nLuiz Amo\nCofundador do CRM Aliança');
   const semEmoji = (t) => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   function msgDe(c, fase, cod) { return semEmoji(msgDeBase(c, fase, cod)) + assinatura(); }

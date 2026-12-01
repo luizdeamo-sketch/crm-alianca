@@ -8,7 +8,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#111827">
-<meta name="app-build" content="202612010941">
+<meta name="app-build" content="202612011049">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Aliança">
 <title>CRM Aliança - by Capacity Case</title>
@@ -10105,9 +10105,9 @@ async function kbIniciar(minha){
   const filtros = document.querySelector('#view-operacao .op-filters'), hoje = document.getElementById('op-hoje');
   if(filtros && !document.getElementById('kb-modo')){
     const seg = document.createElement('div'); seg.id = 'kb-modo'; seg.className = 'kb-seg';
-    seg.innerHTML = '<button type="button" data-kbm="lista">Lista</button><button type="button" data-kbm="kanban">Kanban</button><button type="button" data-kbm="carteira" title="Clientes ativos, em prospecção e quanto cada um rende de comissão">Carteira</button>';
+    seg.innerHTML = '<button type="button" data-kbm="lista">Lista</button><button type="button" data-kbm="kanban">Kanban</button><button type="button" data-kbm="carteira" title="Clientes ativos, em prospecção e quanto cada um rende de comissão">Carteira</button><button type="button" data-kbm="apolices" title="Todas as apólices por vencimento (Central de Apólices)">Apólices</button>';
     filtros.insertBefore(seg, filtros.firstChild);   // primeiro da barra: fica no mesmo lugar na Lista e no Kanban (13/11/2026, pedido do Luiz)
-    seg.addEventListener('click', e=>{ const b = e.target.closest('[data-kbm]'); if(!b) return; KB.modo = b.dataset.kbm; try{ localStorage.setItem('kb_modo', KB.modo); }catch(_){} kbAoAbrir(); });
+    seg.addEventListener('click', e=>{ const b = e.target.closest('[data-kbm]'); if(!b) return; if(b.dataset.kbm==='apolices'){ const nc = document.querySelector('.nav-btn[data-view="central"]'); if(nc) nc.click(); return; } KB.modo = b.dataset.kbm; try{ localStorage.setItem('kb_modo', KB.modo); }catch(_){} kbAoAbrir(); });
   }
   const sc = document.getElementById('op-scroll');
   if(sc && !document.getElementById('kb-host')){ const h = document.createElement('div'); h.id = 'kb-host'; h.style.display = 'none'; sc.parentNode.insertBefore(h, sc.nextSibling); }
@@ -10950,7 +10950,7 @@ async function guiaRender(){
   const passos = guiaPassos(d, e), feitos = passos.filter(p=>p.feito||p.pulado).length, prox = passos.find(p=>!p.feito && !p.pulado);
   guiaBotao(e, feitos);
   window.guiaEmCurso = !e.escondido && feitos<passos.length && e.pulados.includes('_novato');
-  menuEnxuto(window.guiaEmCurso);
+  menuEnxuto();
   const nome = (()=>{ try{ return String(curUserName()||'').split(' ')[0]; }catch(er){ return ''; } })();
   const portas = d.apolices ? '' : `<h3 class="gp-q">${d.clientes ? 'Traga o resto dos seus clientes:' : 'O que você tem hoje dos seus clientes?'} <small style="font-weight:400;color:var(--ink-soft)">Toque no que for o seu caso.</small></h3>
     <div class="gp-portas">
@@ -10981,6 +10981,7 @@ function guiaBotao(e, feitos){
 function guiaAbrir(){ const b = document.querySelector('.nav-btn[data-view="comeco"]'); if(b){ b.style.display = ''; b.click(); } }
 async function guiaIniciar(){
   window.guiaProduto = true;
+  try{ menuEnxuto(); }catch(_){}
   setTimeout(()=>{ if(window.tourTalvez) window.tourTalvez(); }, 1500);   // tour do sistema na 1ª entrada (27/11/2026)
   try{
     const e = await guiaEstado(); if(e.escondido) return;
@@ -10989,7 +10990,7 @@ async function guiaIniciar(){
     guiaBotao(e, feitos);
     if((!d.clientes || !d.apolices) && !e.pulados.includes('_novato')) await guiaSalvar({ pulados:[...e.pulados, '_novato'] });
     window.guiaEmCurso = e.pulados.includes('_novato');
-    menuEnxuto(window.guiaEmCurso);
+    menuEnxuto();
     // o Hoje pode ter aberto antes do guia (é a tela de entrada): redesenha para mostrar o quadro e a linha do guia
     if(document.getElementById('view-hoje').classList.contains('active')) opHojeDialog(HJ.mine);
     if(!d.clientes) guiaAbrir();   // sem nenhum cliente: a boas-vindas é a entrada; depois a entrada é o Hoje, com a linha do guia no topo
@@ -11006,20 +11007,21 @@ document.getElementById('comeco-body').addEventListener('click', async ev=>{
   else if(a==='zero'){ try{ if(typeof KB!=='undefined'){ KB.modo = 'kanban'; localStorage.setItem('kb_modo','kanban'); } }catch(_){}
     const nb = document.querySelector('.nav-btn[data-view="operacao"]'); if(nb) nb.click(); setTimeout(()=>{ if(typeof kbNovaIndicacao==='function') kbNovaIndicacao(); }, 900); }
   else if(a==='hoje') opHojeDialog(false);
-  else if(a==='esconder'){ await guiaSalvar({ escondido:true }); window.guiaEmCurso = false; menuEnxuto(false); const op = document.querySelector('.nav-btn[data-view="operacao"]'); guiaBotao(GUIA.estado, 0); if(op) op.click(); }
+  else if(a==='esconder'){ await guiaSalvar({ escondido:true }); window.guiaEmCurso = false; menuEnxuto(); const op = document.querySelector('.nav-btn[data-view="operacao"]'); guiaBotao(GUIA.estado, 0); if(op) op.click(); }
 });
 document.getElementById('comeco-body').addEventListener('change', async ev=>{
   if(ev.target.id!=='gp-file' || !ev.target.files.length) return;
   const fs = [...ev.target.files]; ev.target.value = '';
   await caLote(fs); guiaRender();
 });
-function menuEnxuto(on){
+function menuEnxuto(){
   const rail = document.getElementById('rail'), mais = document.getElementById('nav-mais'); if(!rail || !mais) return;
-  const fica = ['hoje','comeco','mensagens','operacao','sugestoes','admin'].concat(tcModulo('central') ? ['central'] : []);
-  rail.querySelectorAll('.nav-btn[data-view]').forEach(b=>b.classList.toggle('nav-extra', !!on && !fica.includes(b.dataset.view)));
-  const op = rail.querySelector('.nav-btn[data-view="operacao"] span'); if(op){ if(!op.dataset.orig) op.dataset.orig = op.textContent; op.textContent = on ? 'Clientes' : op.dataset.orig; }
-  rail.classList.toggle('enxuto', !!on); if(!on) rail.classList.remove('aberto');
-  mais.style.display = on ? '' : 'none';
+  const fica = ['hoje','operacao','vendas','mensagens','sugestoes','comeco'].concat(tcModulo('indicadores') ? ['indicadores'] : []);
+  const ordem = { hoje:1, comeco:2, operacao:3, vendas:4, mensagens:5, indicadores:6, sugestoes:7 };
+  rail.querySelectorAll('.nav-btn[data-view]').forEach(b=>{ const v = b.dataset.view; b.classList.toggle('nav-extra', !fica.includes(v)); b.style.order = ordem[v] || 20; });
+  mais.style.order = 50;
+  const op = rail.querySelector('.nav-btn[data-view="operacao"] span'); if(op) op.textContent = 'Clientes';
+  rail.classList.add('enxuto'); mais.style.display = '';
 }
 document.getElementById('nav-mais').addEventListener('click', ()=>{ const r = document.getElementById('rail'); r.classList.toggle('aberto'); const ab = r.classList.contains('aberto'); document.getElementById('nav-mais').setAttribute('aria-expanded', ab);
   if(ab){ const x = r.querySelector('.nav-btn.nav-extra:not([data-off]):not([data-fora])'); if(x) setTimeout(()=>{ try{ x.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'start' }); }catch(_){ } }, 30); } });
@@ -12713,12 +12715,12 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
 })();
 </script>
 
-<script src="plataforma.js?v=202612010941"></script>
-<script src="painel.js?v=202612010941"></script>
-<script src="cobranca.js?v=202612010941"></script>
-<script src="cadastro.js?v=202612010941"></script>
-<script src="contrato.js?v=202612010941"></script>
-<script src="guarda.js?v=202612010941"></script>
-<script src="treinamento.js?v=202612010941"></script>
+<script src="plataforma.js?v=202612011049"></script>
+<script src="painel.js?v=202612011049"></script>
+<script src="cobranca.js?v=202612011049"></script>
+<script src="cadastro.js?v=202612011049"></script>
+<script src="contrato.js?v=202612011049"></script>
+<script src="guarda.js?v=202612011049"></script>
+<script src="treinamento.js?v=202612011049"></script>
 </body>
 </html>

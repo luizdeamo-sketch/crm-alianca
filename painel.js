@@ -239,19 +239,39 @@ ${linkCadastro(r.codigo_indicacao)}`;
       <td><b>${esc(c.nome)}</b><br><small style="color:#5d6871">${esc(c.admin_nome || '')}${c.indicado_por ? ' · indicado por ' + esc(String(c.indicado_por).split(' ')[0]) : ''}</small></td>
       <td><span class="pill" style="background:${f.cor}1a;color:${f.cor};border:1px solid ${f.cor}55">${esc(f.t)}</span><br><small style="color:#5d6871">${esc(f.d)}</small></td>
       <td><small>Último acesso: ${c.ultimo_login ? quando(c.ultimo_uso || c.ultimo_login) : 'nunca'}<br>${c.clientes} cliente(s) · ${c.apolices} apólice(s)</small></td>
-      <td><div class="acoes"><button class="b pri" data-acmsg="${i}">💬 Mensagem</button></div></td></tr>`; }).join('');
+      <td><div class="acoes">${String(c.celular || '').replace(/\D/g, '').length >= 10
+        ? `<button class="b pri" data-acwa="${i}" title="Abre o WhatsApp com a mensagem desta fase">💬 WhatsApp</button><button class="b" data-acmsg="${i}" title="Ver e ajustar o texto antes">✏️</button><br><small style="color:#5d6871">${esc(String(c.celular).replace(/\D/g, '').replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3'))}</small>`
+        : `<input data-accel="${i}" type="tel" inputmode="tel" placeholder="(11) 98888-7777" style="width:150px"><button class="b" data-acsalvar="${i}">Salvar celular</button><button class="b" data-acmsg="${i}" title="Ver e copiar o texto">✏️</button>`}</div></td></tr>`; }).join('');
     return `<div class="card"><h3>Acompanhamento dos corretores</h3>
       <p class="sub">Em que fase cada corretor do plano gratuito está e a mensagem certa para o momento dele. Toque em <b>💬 Mensagem</b>: você confere o texto e abre o WhatsApp. Só aparecem números (clientes, apólices, último acesso), nunca os dados dos clientes deles.</p>
       <div class="tbl"><table><thead><tr><th>Corretor</th><th>Fase</th><th>Uso</th><th></th></tr></thead><tbody>${linhas || '<tr><td colspan="4">Nenhum corretor do plano gratuito ainda.</td></tr>'}</tbody></table></div></div>`;
   }
+  async function codigoParaMensagem(c, f) {
+    if (f.k !== 'acesso') return '';
+    const valido = c.primeiro_acesso_ate && new Date(c.primeiro_acesso_ate) > new Date();
+    if (!valido) {
+      if (!confirm('O código de primeiro acesso de ' + c.nome + ' venceu. Gerar um novo, válido por 48 horas?')) return null;
+      try { await rpc('crm_plataforma_usuario_liberar', { p_email: c.admin_email }); c.primeiro_acesso_ate = new Date(Date.now() + 48 * 3600000).toISOString(); } catch (err) { alert(err.message); return null; }
+    }
+    try { return codFmt(await rpc('crm_plataforma_codigo_acesso', { p_email: c.admin_email })); } catch (e) { return ''; }
+  }
   function ligarAcompanhar() {
+    // 1 toque: abre o WhatsApp do corretor com a mensagem da fase
+    raiz.querySelectorAll('[data-acwa]').forEach((b) => b.onclick = async () => {
+      const c = (EST.acomp || [])[Number(b.dataset.acwa)]; if (!c) return; const f = faseDe(c);
+      const cod = await codigoParaMensagem(c, f); if (cod === null) return;
+      const cel = String(c.celular || '').replace(/\D/g, '');
+      window.open('https://wa.me/55' + cel + '?text=' + encodeURIComponent(msgDe(c, f, cod)), '_blank', 'noopener');
+    });
+    // sem celular: grava o número uma vez e o botão do WhatsApp aparece
+    raiz.querySelectorAll('[data-acsalvar]').forEach((b) => b.onclick = async () => {
+      const i = Number(b.dataset.acsalvar), c = (EST.acomp || [])[i], inp = raiz.querySelector(`[data-accel="${i}"]`); if (!c || !inp) return;
+      try { c.celular = await rpc('crm_plataforma_celular_salvar', { p_id: c.id, p_celular: inp.value }); } catch (err) { alert(err.message); return; }
+      EST.aviso = `<div class="aviso">Celular de <b>${esc(c.nome)}</b> salvo. Agora é só tocar em 💬 WhatsApp.</div>`; desenhar();
+    });
     raiz.querySelectorAll('[data-acmsg]').forEach((b) => b.onclick = async () => {
-      const c = (EST.acomp || [])[Number(b.dataset.acmsg)]; if (!c) return; const f = faseDe(c); let cod = '';
-      if (f.k === 'acesso') {
-        const valido = c.primeiro_acesso_ate && new Date(c.primeiro_acesso_ate) > new Date();
-        if (!valido) { if (!confirm('O código de primeiro acesso de ' + c.nome + ' venceu. Gerar um novo, válido por 48 horas?')) return; try { await rpc('crm_plataforma_usuario_liberar', { p_email: c.admin_email }); } catch (err) { alert(err.message); return; } }
-        try { cod = codFmt(await rpc('crm_plataforma_codigo_acesso', { p_email: c.admin_email })); } catch (e) { cod = ''; }
-      }
+      const c = (EST.acomp || [])[Number(b.dataset.acmsg)]; if (!c) return; const f = faseDe(c);
+      const cod = await codigoParaMensagem(c, f); if (cod === null) return;
       const txt = msgDe(c, f, cod), cel = String(c.celular || '').replace(/\D/g, '');
       EST.aviso = `<div class="aviso"><b>Mensagem para ${esc(c.nome)}</b> (${esc(f.t)}). Confira e ajuste se quiser:<textarea id="ac-txt" rows="12" style="width:100%;margin:8px 0;font:inherit;border:1px solid #e4e6e2;border-radius:10px;padding:10px">${esc(txt)}</textarea>
         ${cel ? '<button class="b pri" id="ac-wa">Abrir no WhatsApp</button> ' : '<small style="color:#c23636">Sem celular no cadastro: copie e mande pelo WhatsApp. </small>'}<button class="b" id="ac-copiar">Copiar a mensagem</button></div>`;

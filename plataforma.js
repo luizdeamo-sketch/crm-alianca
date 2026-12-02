@@ -257,7 +257,7 @@
     fundo.style.cssText = 'position:fixed;inset:0;z-index:99994;background:rgba(17,24,39,.6);overflow:auto;padding:24px 16px;font:15px/1.5 "Segoe UI",system-ui,sans-serif';
     const item = (t, d) => `<li><b>${t}</b><br><span style="color:#5d6871;font-size:14px">${d}</span></li>`;
     fundo.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Seu plano" style="background:#fff;border-radius:18px;padding:22px 24px;margin:0 auto;display:grid;gap:14px">
-      <div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h2 style="margin:0;font-size:22px;color:#111827">O CRM Aliança é gratuito</h2>
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h2 style="margin:0;font-size:22px;color:#111827">O CRM Aliança é gratuito</h2><p style="margin:4px 0 0;color:#9c7518;font-weight:600">Feito para o corretor de seguro de vida.</p>
         <p style="margin:4px 0 0;color:#5d6871">Sem mensalidade, sem cartão e sem fidelidade. Se um dia existir plano pago, você será avisado com 60 dias de antecedência e nada será cobrado sem o seu aceite.</p></div>
         <button type="button" data-x style="font:inherit;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #d5d8d2;background:#fff;cursor:pointer">✕ Fechar</button></div>
       <div style="background:#e3f1e8;color:#1f5a37;border-radius:12px;padding:12px 14px"><b>Liberado para a sua corretora:</b> ${temEquipe ? 'Vendas, Carteira e Equipe' : 'Vendas e Carteira'}, com a marca da sua corretora e o seu link próprio.</div>

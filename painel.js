@@ -225,9 +225,9 @@ ${linkCadastro(r.codigo_indicacao)}`;
     if (Number(c.clientes) < 10) return { k: 'poucos', cor: '#2f6fb5', t: 'Começou: ' + c.clientes + ' cliente(s)', d: c.apolices + ' apólice(s)' };
     return { k: 'usando', cor: '#1f7a4d', t: 'Usando: ' + c.clientes + ' clientes', d: c.apolices + ' apólice(s)' };
   }
-  // assinatura de quem está mandando (Luiz e Amanda são cofundadores do CRM Aliança)
+  // assinatura (03/12/2026: o Luiz é o único responsável pelo CRM Aliança)
   const FECHO = '\n\nPara conhecer tudo o que o CRM Aliança faz: https://crmalianca.com.br\n\nSe tiver qualquer dúvida, pode mandar pelo próprio sistema, no balãozinho de mensagem no canto da tela. Se for algo urgente, me chama aqui pelo WhatsApp.\n\nÉ um prazer ter você aqui comigo.';
-  const assinatura = () => FECHO + (/amanda/i.test(window._userEmail || '') ? '\nAmanda Strapasson\nCofundadora do CRM Aliança' : '\nLuiz Amo\nCofundador do CRM Aliança');
+  const assinatura = () => FECHO + '\nLuiz Amo\nCofundador do CRM Aliança';
   const semEmoji = (t) => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   function msgDe(c, fase, cod) { return semEmoji(msgDeBase(c, fase, cod)) + assinatura(); }
   function msgDeBase(c, fase, cod) {
@@ -288,7 +288,7 @@ ${linkCadastro(r.codigo_indicacao)}`;
     });
   }
 
-  /* ---------- alerta da primeira entrada (para a Amanda, todo dia; fluxo aprovado em 05/11/2026) ---------- */
+  /* ---------- alerta da primeira entrada (para o Luiz, todo dia; fluxo aprovado em 05/11/2026) ---------- */
   function alertasEntrada() {
     const a = EST.alertas || []; if (!a.length) return '';
     const quem = (x) => `<b>${esc(x.nome || x.email)}</b> <span style="color:#5d6871">(${esc(x.email)} · ${esc(x.corretora || '—')})</span>`;
@@ -722,7 +722,7 @@ ${linkCadastro(r.codigo_indicacao)}`;
     f.c.onchange = async () => { EST.histFiltro = f.c.value || ''; try { EST.historico = await rpc('crm_plataforma_historico', { p_corretor: EST.histFiltro || null, p_limite: 500 }); } catch (err) { alert(err.message); return; } desenhar(); };
   }
 
-  /* ---------- sugestões: a Amanda decide primeiro, o Luiz executa só o que ela liberar (decisão do Luiz, 02/11/2026) ---------- */
+  /* ---------- sugestões: curadoria e execução com o Luiz (03/12/2026; antes a Amanda fazia a curadoria) ---------- */
   async function carregarSugestoes() {
     const [lista, cur, dev] = await Promise.all([rpc('crm_plataforma_sugestoes'), rpc('crm_papel', { p_papel: 'curadoria' }), rpc('crm_papel', { p_papel: 'desenvolvimento' })]);
     EST.sugestoes = lista || []; EST.souCuradoria = cur === true; EST.souDev = dev === true;
@@ -730,22 +730,22 @@ ${linkCadastro(r.codigo_indicacao)}`;
   }
   const ST_DEV = { aprovada: 'Liberada, aguardando', em_analise: 'Em desenvolvimento', em_execucao: 'Em desenvolvimento', concluida: 'Concluída', nova: 'Nova', depois: 'Depois', rejeitada: 'Não vai ser feita' };
   function cartaoSug(s) {
-    // anexos (print, áudio, arquivo) abrem aqui mesmo para a Amanda decidir vendo o que a pessoa mandou
+    // anexos (print, áudio, arquivo) abrem aqui mesmo para decidir vendo o que a pessoa mandou
     const arqs = (s.arquivos || []).filter((a) => a && a.path);
     const anexos = arqs.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px">${arqs.map((a) => `<button type="button" class="b" data-anexo="${esc(a.path)}" style="min-height:30px;font-size:12.5px">📎 ${esc(a.nome || 'anexo')}</button>`).join('')}</div>` : '';
     const cab = `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(s.corretora)}</b><span style="color:#5d6871;font-size:13px">${esc(s.autor || '')} · ${quando(s.criada)}${s.tela ? ' · tela ' + esc(s.tela) : ''}${s.anexos && !arqs.length ? ' · 📎 ' + s.anexos : ''}</span></div>
       <div style="white-space:pre-wrap;margin:6px 0">${esc(s.texto || '')}</div>${anexos}`;
-    const nota = s.curadoria_nota ? `<div style="background:#f6ebd2;border-radius:8px;padding:6px 10px;font-size:13px"><b>Recado da Amanda:</b> ${esc(s.curadoria_nota)}</div>` : '';
+    const nota = s.curadoria_nota ? `<div style="background:#f6ebd2;border-radius:8px;padding:6px 10px;font-size:13px"><b>Anotação da curadoria:</b> ${esc(s.curadoria_nota)}</div>` : '';
     const resp = s.resposta ? `<div style="background:#eef0f5;border-radius:8px;padding:6px 10px;font-size:13px"><b>Resposta ao cliente:</b> ${esc(s.resposta)}</div>` : '';
     let acoes = '';
     if (s.curadoria === 'pendente' && EST.souCuradoria) acoes = `<div class="lin" style="display:grid;gap:6px;margin-top:6px">
-        <input data-nota="${s.id}" placeholder="Recado para o Luiz (o cliente não vê)"><input data-resp="${s.id}" placeholder="Resposta para quem sugeriu (aparece para ele)">
-        <div class="acoes"><button class="b pri" data-cur="liberada" data-id="${s.id}">✅ Liberar para o Luiz</button><button class="b" data-cur="depois" data-id="${s.id}">⏸ Depois</button><button class="b warn" data-cur="recusada" data-id="${s.id}">✖ Recusar</button></div></div>`;
+        <input data-nota="${s.id}" placeholder="Anotação interna (o cliente não vê)"><input data-resp="${s.id}" placeholder="Resposta para quem sugeriu (aparece para ele)">
+        <div class="acoes"><button class="b pri" data-cur="liberada" data-id="${s.id}">✅ Liberar para fazer</button><button class="b" data-cur="depois" data-id="${s.id}">⏸ Depois</button><button class="b warn" data-cur="recusada" data-id="${s.id}">✖ Recusar</button></div></div>`;
     else if (s.curadoria === 'liberada' && EST.souDev && s.status !== 'concluida') acoes = `<div class="lin" style="display:grid;gap:6px;margin-top:6px">
         <input data-resp="${s.id}" placeholder="Resposta para quem sugeriu (ex.: o que mudou e onde)">
         <div class="acoes">${s.status !== 'em_analise' ? `<button class="b" data-dev="em_analise" data-id="${s.id}">🛠 Em desenvolvimento</button>` : ''}<button class="b pri" data-dev="concluida" data-id="${s.id}">✔ Concluída</button></div></div>`;
     else if ((s.curadoria === 'depois' || s.curadoria === 'recusada') && EST.souCuradoria) acoes = `<div class="acoes" style="margin-top:6px"><button class="b" data-cur="pendente" data-id="${s.id}">↩ Voltar para decidir</button></div>`;
-    const selo = s.curadoria === 'liberada' ? `<span class="pill ok">${esc(ST_DEV[s.status] || s.status)}</span>` : s.curadoria === 'pendente' ? '<span class="pill pend">Aguardando a Amanda</span>'
+    const selo = s.curadoria === 'liberada' ? `<span class="pill ok">${esc(ST_DEV[s.status] || s.status)}</span>` : s.curadoria === 'pendente' ? '<span class="pill pend">Aguardando decisão</span>'
       : s.curadoria === 'depois' ? '<span class="pill neu">Depois</span>' : '<span class="pill susp">Recusada</span>';
     return `<div style="border:1px solid #e4e6e2;border-radius:12px;padding:12px 14px;display:grid;gap:4px">${selo}${cab}${nota}${resp}${s.curadoria_por && s.curadoria_por !== 'histórico' ? `<span style="color:#5d6871;font-size:12px">Decidido por ${esc(s.curadoria_por)} em ${quando(s.curadoria_em)}</span>` : ''}${acoes}</div>`;
   }
@@ -754,11 +754,11 @@ ${linkCadastro(r.codigo_indicacao)}`;
     const pend = S.filter((s) => s.curadoria === 'pendente'), lib = S.filter((s) => s.curadoria === 'liberada' && s.status !== 'concluida');
     const feitas = S.filter((s) => s.curadoria === 'liberada' && s.status === 'concluida').slice(0, 30), resto = S.filter((s) => s.curadoria === 'depois' || s.curadoria === 'recusada').slice(0, 30);
     const bloco = (titulo, sub, l) => `<div class="card"><h3>${titulo} (${l.length})</h3><p class="sub">${sub}</p><div style="display:grid;gap:10px">${l.map(cartaoSug).join('') || '<span class="sub">Nada aqui.</span>'}</div></div>`;
-    return `<div class="aviso">Toda sugestão de qualquer cliente passa primeiro pela <b>Amanda</b>: ela libera, deixa para depois ou recusa, e pode responder a quem sugeriu. Só o que ela <b>liberar</b> vai para o <b>Luiz</b> executar. ${EST.souCuradoria ? 'Você está como <b>curadoria</b>.' : EST.souDev ? 'Você está como <b>desenvolvimento</b>: decide o andamento só do que foi liberado.' : ''}</div>
-      ${bloco('1. Para a Amanda decidir', 'Novas sugestões dos clientes.', pend)}
-      ${bloco('2. Liberadas para o Luiz', 'Aprovadas pela Amanda, na ordem para executar.', lib)}
+    return `<div class="aviso">Toda sugestão de qualquer cliente passa primeiro pela <b>curadoria do Luiz</b>: libera, deixa para depois ou recusa, e pode responder a quem sugeriu. Só o que for <b>liberado</b> entra na fila de desenvolvimento. ${EST.souCuradoria ? 'Você está como <b>curadoria</b>.' : EST.souDev ? 'Você está como <b>desenvolvimento</b>: decide o andamento só do que foi liberado.' : ''}</div>
+      ${bloco('1. Para decidir', 'Novas sugestões dos clientes.', pend)}
+      ${bloco('2. Liberadas para fazer', 'Aprovadas na curadoria, na ordem para executar.', lib)}
       ${bloco('Concluídas', 'As últimas entregues.', feitas)}
-      ${bloco('Depois ou recusadas', 'A Amanda pode voltar qualquer uma para decidir.', resto)}`;
+      ${bloco('Depois ou recusadas', 'Qualquer uma pode voltar para decidir.', resto)}`;
   }
   function ligarSugestoes() {
     const val = (sel) => { const el = raiz.querySelector(sel); return el ? el.value : ''; };

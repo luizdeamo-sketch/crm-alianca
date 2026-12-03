@@ -8,7 +8,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#111827">
-<meta name="app-build" content="202612021150">
+<meta name="app-build" content="202612030831">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Aliança">
 <title>CRM Aliança - by Capacity Case</title>
@@ -226,6 +226,15 @@ window.ALIANCA = {
   .cr-grid input{ min-height:44px; font-size:16px; }
   .dup-l{ display:flex; gap:10px; align-items:center; min-height:44px; cursor:pointer; } .dup-l input{ width:20px; height:20px; flex:none; }
   .hj-guia{ display:block; width:100%; text-align:left; min-height:44px; border:1px solid var(--border); background:var(--surface); border-radius:10px; padding:10px 14px; font:inherit; font-size:16px; cursor:pointer; margin:0 0 12px; color:var(--ink); }
+  .hj-radar{ display:flex; gap:12px; align-items:flex-start; margin:18px 0 6px; padding:12px 14px; border:1px solid var(--border); border-left:4px solid #0E3B43; border-radius:12px; background:var(--surface); }
+  .hj-radar .hr-ic{ font-size:20px; line-height:1.2; }
+  .hj-radar .hr-tx{ flex:1; min-width:0; }
+  .hj-radar .hr-ch{ font-size:12px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; }
+  .hj-radar .hr-t{ display:block; font-weight:700; font-size:16px; color:var(--ink); margin:2px 0; text-decoration:none; }
+  .hj-radar .hr-g{ font-size:14px; color:var(--ink-soft); }
+  .hj-radar .hr-ler{ display:inline-block; margin-top:6px; font-weight:600; color:#0E3B43; text-decoration:none; }
+  .hj-radar .hr-x{ border:0; background:none; cursor:pointer; color:var(--ink-soft); font-size:16px; min-width:36px; min-height:36px; border-radius:8px; }
+  .hj-radar .hr-x:hover{ background:var(--border); }
   .hj-mais > summary{ cursor:pointer; font-weight:600; font-size:16px; padding:12px 0; min-height:44px; }
   .hj-dir{ margin-left:10px; display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap; vertical-align:middle; }
   #view-hoje .rec, #view-comeco .gp-sub, #view-comeco .gp-x, #view-comeco .gp-porta span, #view-comeco .gp-pe{ font-size:16px; }
@@ -2139,7 +2148,7 @@ function vdProHtml(){
       <label class="fl"><span>Origem</span><select id="vd-p-org"><option value="">Todas</option>${origens.map(o=>`<option${f.org===o?' selected':''}>${escapeHtml(o)}</option>`).join('')}</select></label>
       <label class="fl"><span>Quem registrou</span><select id="vd-p-por"><option value="">Todos</option>${quem.map(o=>`<option${f.por===o?' selected':''}>${escapeHtml(o)}</option>`).join('')}</select></label></div>
     <div class="vd-bar"><label class="fl"><span>Contato de</span><input type="date" id="vd-p-de" value="${escapeHtml(f.de)}"></label><label class="fl"><span>até</span><input type="date" id="vd-p-ate" value="${escapeHtml(f.ate)}"></label><button class="om-cancel" data-act="p-hoje" style="align-self:flex-end">Hoje</button>${temFiltro?'<button class="om-cancel" data-act="p-limpar" style="align-self:flex-end;color:var(--red)">✕ Limpar filtros</button>':''}
-      <button class="om-save" data-act="nova-p" style="align-self:flex-end">＋ Novo contato</button><button class="om-cancel" data-act="p-vista" data-v="${VD.proVista==='tabela'?'lista':'tabela'}" style="align-self:flex-end" title="A tabela completa traz todas as colunas lado a lado, como antes">${VD.proVista==='tabela'?'Ver em lista':'Ver em tabela'}</button><span style="flex:1"></span><label class="fl"><span>Nome do arquivo (opcional)</span><input id="vd-nome" placeholder="em branco = nome automático" maxlength="120" style="min-width:210px"></label><button class="om-save" data-act="pdf-p" style="align-self:flex-end" title="Gera o PDF só com os contatos que estão na tela, respeitando os filtros">Baixar PDF com os números</button><button class="om-cancel" data-act="csv-p" style="align-self:flex-end" title="Planilha (abre no Excel) só com os contatos que estão na tela, respeitando os filtros">Baixar planilha</button></div>
+      <button class="om-save" data-act="nova-p" style="align-self:flex-end">＋ Novo contato</button><button class="om-cancel" data-act="imp-lista" style="align-self:flex-end" title="Trazer uma planilha de pessoas para prospectar">📥 Importar lista</button><button class="om-cancel" data-act="p-vista" data-v="${VD.proVista==='tabela'?'lista':'tabela'}" style="align-self:flex-end" title="A tabela completa traz todas as colunas lado a lado, como antes">${VD.proVista==='tabela'?'Ver em lista':'Ver em tabela'}</button><span style="flex:1"></span><label class="fl"><span>Nome do arquivo (opcional)</span><input id="vd-nome" placeholder="em branco = nome automático" maxlength="120" style="min-width:210px"></label><button class="om-save" data-act="pdf-p" style="align-self:flex-end" title="Gera o PDF só com os contatos que estão na tela, respeitando os filtros">Baixar PDF com os números</button><button class="om-cancel" data-act="csv-p" style="align-self:flex-end" title="Planilha (abre no Excel) só com os contatos que estão na tela, respeitando os filtros">Baixar planilha</button></div>
     <datalist id="vd-org">${VD_ORIGENS.map(o=>`<option value="${escapeHtml(o)}">`).join('')}</datalist>${vdBaseList()}
     <div class="hint" style="margin:6px 0"><b>Filtro aplicado: ${escapeHtml(vdProFiltroTxt())}.</b> O PDF e a planilha levam exatamente os contatos desta lista. ${l.length} contato(s), do mais recente para o mais antigo. Clique no nome para abrir: preencha a linha de ação (o que fez, próxima ação, retorno e status) e clique em Registrar. A ação entra no histórico do contato. Reunião marcada precisa de data e hora. Tudo é salvo ao sair do campo. <span id="vd-msg"></span></div>
     ${VD.proVista==='tabela' ? vdProTabelaHtml(l) : `<div class="vp-list">${rows||'<div class="vp-row" style="color:var(--ink-faint)">Nenhum contato nesta visão. Use “Novo contato” ou limpe os filtros.</div>'}</div>`}`;
@@ -2760,6 +2769,7 @@ window.addEventListener('beforeunload', e=>{ if(typeof vdRascunhos==='function' 
     else if(a==='virou'){ const d = VD.dem.find(x=>x.id===id); if(d) vdVirouVendaDem(d); }
     else if(a==='nao'){ const d = VD.dem.find(x=>x.id===id); if(d) vdNaoVirouDem(d); }
     else if(a==='ir-vend'){ VD.tab = 'vend'; vdDraw(); } else if(a==='ir-nao'){ VD.tab = 'nao'; vdDraw(); }
+    else if(a==='imp-lista'){ ctAbrirProspectar(); }
     else if(a==='nova-p'){ const { data, error } = await sb.from('crm_prospeccao').insert({ nome:'', status:'Novo', contato_em:new Date().toISOString(), criado_por:curUserName()||null }).select('*').single(); if(error){ showToast('Erro: '+error.message); return; } VD.pro.unshift(data); VD.foco = data.id; vdDraw(); }
     else if(a==='ini-novo'){ vdIniNovo(); }
     else if(a==='ini-abrir'){ vdIniAbrir(); }
@@ -9553,9 +9563,11 @@ document.getElementById('op-export-contatos').addEventListener('click', ()=>{
   });
 });
 let CT = null;
+function ctAbrirProspectar(){ const b = document.getElementById('op-import'); if(!b) return; b.click(); const t = document.getElementById('ct-t-pro'); if(t) t.click(); }
 document.getElementById('op-import').addEventListener('click', ()=>{
   const box = dlgOpen(`<div class="om-title"><div><h3>Importar carteira: clientes e apólices</h3><div class="om-sub">Traga todos os seus clientes de uma vez. Só o nome é obrigatório. Nada é gravado antes de você conferir, e quem já está no sistema não é duplicado.</div></div><button data-close>✕</button></div>
-    <div class="dlg-body"><div class="sg-row" style="margin-bottom:10px"><button class="om-save" id="ct-t-pl" type="button">📄 Planilha de clientes</button><button class="om-cancel" id="ct-t-cel" type="button">📱 Contatos do celular (WhatsApp)</button></div>
+    <div class="dlg-body"><div class="sg-row" style="margin-bottom:10px"><button class="om-save" id="ct-t-pl" type="button">📄 Planilha de clientes</button><button class="om-cancel" id="ct-t-pro" type="button">🎯 Lista para prospectar</button><button class="om-cancel" id="ct-t-cel" type="button">📱 Contatos do celular (WhatsApp)</button></div>
+    <div id="ct-pro" hidden class="es-box" style="margin:0 0 10px"><div class="ql">Lista de pessoas para você abordar</div><div style="font-size:13px;line-height:1.6">Tem uma planilha de potenciais clientes (um público, um evento, uma lista da assessoria)? Envie do jeito que ela está: basta ter <b>nome</b> e <b>telefone</b>. Cada pessoa entra na <b>Prospecção</b> e no <b>Kanban</b>, na coluna <b>Indicações</b>, pronta para você montar a lista da semana. Ninguém vira cliente: só quem tiver apólice.</div></div>
     <div id="ct-pl"><div class="es-box" style="margin:0 0 10px"><div class="ql">Envie a sua planilha do jeito que ela está</div><div style="font-size:13px;line-height:1.6">O sistema reconhece as colunas (nome, telefone, seguradora, vencimento…) e mostra tudo antes de gravar. Pode ser Excel ou CSV. <b>PDFs das apólices</b> também: arraste vários de uma vez. Não tem planilha? Baixe o modelo, preencha uma linha por apólice e envie.</div>
       <div style="margin-top:8px"><button class="om-cancel" id="ct-modelo">📥 Baixar o modelo (Excel)</button></div></div>
       <div class="hint" style="margin:0 0 10px">Sua planilha é só de <b>apólices</b>, com prêmio, capital, comissão ou vendedor? Use <a href="#" id="ct-ir-apo">Importar apólices (Central de Apólices)</a>.</div></div>
@@ -9566,9 +9578,10 @@ document.getElementById('op-import').addEventListener('click', ()=>{
       <b>O que entra:</b> só nome, telefone, e-mail, aniversário e empresa. Como o arquivo traz também amigos e família, <b>confira a prévia</b> antes de importar. Os novos entram como leads, com origem <b>WhatsApp/contatos</b>.</div></div>
     <div class="dz" id="ct-dz"><b>📂 Toque aqui para escolher o arquivo</b><br><small>ou arraste a planilha ou os PDFs para cá</small><input type="file" id="ct-file" multiple accept=".csv,.xlsx,.xls,.pdf,.vcf,text/vcard,text/x-vcard" hidden></div><div id="ct-step"></div></div>`, true);
   window.CT_MODE = 'planilha';
-  const aba = m=>{ window.CT_MODE = m; box.querySelector('#ct-guia').hidden = m!=='celular'; box.querySelector('#ct-pl').hidden = m==='celular'; box.querySelector('#ct-t-pl').className = m==='celular' ? 'om-cancel' : 'om-save'; box.querySelector('#ct-t-cel').className = m==='celular' ? 'om-save' : 'om-cancel'; };
+  const aba = m=>{ window.CT_MODE = m; const h3 = box.querySelector('h3'); if(h3) h3.textContent = m==='prospectar' ? 'Importar lista para prospectar' : 'Importar carteira: clientes e apólices'; box.querySelector('#ct-guia').hidden = m!=='celular'; box.querySelector('#ct-pl').hidden = m!=='planilha'; box.querySelector('#ct-pro').hidden = m!=='prospectar';
+    [['ct-t-pl','planilha'],['ct-t-pro','prospectar'],['ct-t-cel','celular']].forEach(([id,k])=>{ box.querySelector('#'+id).className = m===k ? 'om-save' : 'om-cancel'; }); };
   box.querySelector('#ct-ir-apo').addEventListener('click', e=>{ e.preventDefault(); dlgClose(); const b = document.getElementById('ca-import'); if(b) b.click(); });
-  box.querySelector('#ct-t-pl').addEventListener('click', ()=>aba('planilha')); box.querySelector('#ct-t-cel').addEventListener('click', ()=>aba('celular'));
+  box.querySelector('#ct-t-pl').addEventListener('click', ()=>aba('planilha')); box.querySelector('#ct-t-pro').addEventListener('click', ()=>aba('prospectar')); box.querySelector('#ct-t-cel').addEventListener('click', ()=>aba('celular'));
   const dz = box.querySelector('#ct-dz'), inp = box.querySelector('#ct-file');
   dz.addEventListener('click', ()=>inp.click()); dz.addEventListener('dragover', e=>{ e.preventDefault(); dz.classList.add('over'); }); dz.addEventListener('dragleave', ()=>dz.classList.remove('over'));
   dz.addEventListener('drop', e=>{ e.preventDefault(); ctLoadVarios([...e.dataTransfer.files]); }); inp.addEventListener('change', ()=>ctLoadVarios([...inp.files]));
@@ -9638,7 +9651,8 @@ async function ctLoad(file){
         <div class="hint">Se a planilha tiver as colunas "Prospecção: status, data, canal e o que aconteceu", elas registram o que você já fez com cada pessoa. Quem já está na Prospecção não é duplicado.</div></details>
       <div style="margin-top:12px"><button class="om-cancel" id="ct-prev">Conferir de novo</button></div><div id="ct-result"></div>`;
     step.querySelector('#ct-prev').addEventListener('click', ctPreview);
-    ['ct-pl','ct-guia'].forEach(id=>{ const el = document.getElementById(id); if(el) el.hidden = true; });   // arquivo escolhido: some a explicação, fica só a conferência
+    ['ct-pl','ct-guia','ct-pro'].forEach(id=>{ const el = document.getElementById(id); if(el) el.hidden = true; });
+    if(window.CT_MODE==='prospectar'){ const cb = step.querySelector('#ct-prosp'); if(cb){ cb.checked = true; const det = cb.closest('details'); if(det){ det.open = true; const sm = det.querySelector('summary'); if(sm) sm.textContent = '🎯 Estas pessoas vão para a Prospecção e para o Kanban (coluna Indicações)'; const ia = step.querySelector('#ct-ia'); if(ia) ia.after(det); } } const ls = step.querySelector('#ct-lista'); if(ls && !ls.value) ls.value = (file.name||'Lista').replace(/\.[^.]+$/,''); }   // arquivo escolhido: some a explicação, fica só a conferência
     if(!vcf && CT.mode==='planilha' && !padrao) ctIaMapear().then(()=>{ if(CT.map.nome>=0) ctPreview(); });   // planilha fora do padrão: a IA sugere as colunas
     else if(CT.map.nome>=0) ctPreview();
   }catch(e){ step.innerHTML = '<div class="om-err">Erro: '+escapeHtml(e.message||e)+'</div>'; }
@@ -10178,7 +10192,7 @@ async function kbRender(recarregar){
       <span style="flex:1"></span>
       <input id="kb-busca" placeholder="Buscar..." value="${escapeHtml(KB.busca)}">
       <div class="kb-seg kb-vista"><button type="button" data-kbv="quadro" class="${KB.vista==='quadro'?'on':''}">Quadro</button><button type="button" data-kbv="dia" class="${KB.vista==='dia'?'on':''}">Por dia</button></div>
-      <button class="om-cancel" id="kb-novo">+ Indicação</button><button class="om-save" id="kb-montar">📋 Montar a lista</button></div>`;
+      <button class="om-cancel" id="kb-novo">+ Indicação</button><button class="om-cancel" id="kb-imp" title="Trazer uma planilha de pessoas para prospectar">📥 Importar lista</button><button class="om-save" id="kb-montar">📋 Montar a lista</button></div>`;
   let corpo;
   if(KB.vista==='dia') corpo = await kbResumoDia(por);
   else corpo = `<div class="kb-board">${KB_COLS.map(c=>{ const l = por[c.k], extra = c.k==='lista' ? `<span class="kb-meta${l.length>=KB.meta?' ok':''}">${l.length} de ${KB.meta}</span>` : `<span class="kb-n">${l.length}</span>`;
@@ -10196,6 +10210,7 @@ function kbLigar(host){
     const { error } = await sb.from('crm_config').upsert({ chave:'kanban_meta_semana', valor:String(v), atualizado_em:new Date().toISOString() }, { onConflict:'corretor_id,chave' });
     if(error){ showToast('Não consegui salvar a meta: '+error.message); return; } KB.meta = v; showToast('Meta da semana: '+v+' contatos.'); kbRender(false); });
   const nv = host.querySelector('#kb-novo'); if(nv) nv.addEventListener('click', kbNovaIndicacao);
+  const ki = host.querySelector('#kb-imp'); if(ki) ki.addEventListener('click', ctAbrirProspectar);
   const mt = host.querySelector('#kb-montar'); if(mt) mt.addEventListener('click', kbMontarLista);
   host.querySelectorAll('[data-kbabrir]').forEach(a=>a.addEventListener('click', e=>{ e.preventDefault(); const r = KB.rows.find(x=>x.id===a.dataset.kbabrir); if(!r) return; if(r.pessoa_id) goToPersonView(r.pessoa_id); else vdIrPara('pro', r.id); }));
   host.querySelectorAll('[data-kbtemp]').forEach(b=>b.addEventListener('click', async ()=>{ const r = KB.rows.find(x=>x.id===b.dataset.kbtemp); if(!r) return;
@@ -10905,6 +10920,42 @@ setInterval(reuBadge, 5*60000);
 // ============ PRIMEIROS PASSOS (fluxo da primeira entrada, aprovado pelo Conselho em 05/11/2026) ============
 // Tela no lugar do conteúdo (não é janela por cima): pergunta o que a pessoa tem dos clientes e leva, em 4 passos, até a
 // primeira mensagem de renovação. O que já foi feito sai dos dados; esconder, pular e "já vi a lista" ficam em
+// Cartão do Radar Seguro de Vida no fim do Hoje (pedido do Luiz, 02/12/2026; entra na versão de 07/12/2026).
+// Mostra a manchete mais recente do radarsegurodevida.com.br (lida da capa do site). Discreto: sem pop-up, some no ✕ até sair outra
+// manchete, e não aparece para quem está nos Primeiros passos nos 2 primeiros dias. Se o site não responder, não mostra nada.
+const RADAR_URL = 'https://radarsegurodevida.com.br/', RADAR_DESDE = new Date('2026-12-07T00:00:00-03:00');
+let RADAR_CACHE = null;
+async function hjRadar(b){
+  if(!b) return;
+  const teste = /[?&]radar=1/.test(location.search);
+  if(!teste && new Date() < RADAR_DESDE) return;
+  if(!teste && window.guiaEmCurso){
+    try{ const { data } = await sb.auth.getSession(); const cri = data && data.session && data.session.user && data.session.user.created_at;
+      if(!cri || (Date.now() - new Date(cri).getTime()) < 2*86400000) return; }catch(_){ return; }
+  }
+  if(!RADAR_CACHE || Date.now() - RADAR_CACHE.em > 3*3600000){
+    try{
+      const r = await fetch(RADAR_URL + '?v=' + Math.floor(Date.now()/3600000), { cache:'no-store' }); if(!r.ok) return;
+      const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+      const art = doc.querySelector('.g-manchete') || doc;
+      const a = art.querySelector('h2 a[href^="noticia-"]') || art.querySelector('a[href^="noticia-"]'); if(!a) return;
+      const ch = art.querySelector('.g-chapeu'), g = art.querySelector('.g-gancho');
+      RADAR_CACHE = { em:Date.now(), href:a.getAttribute('href'), titulo:(a.textContent||'').trim(), chapeu:ch ? ch.textContent.trim() : '', gancho:g ? g.textContent.trim() : '' };
+    }catch(_){ return; }
+  }
+  const n = RADAR_CACHE; if(!n || !n.titulo) return;
+  let fechou = ''; try{ fechou = localStorage.getItem('alianca_radar_fechou') || ''; }catch(_){}
+  if(fechou === n.href || !document.body.contains(b) || b.querySelector('.hj-radar')) return;
+  const link = RADAR_URL + n.href + '?utm_source=crm-alianca&utm_medium=hoje';
+  const el = document.createElement('div'); el.className = 'hj-radar';
+  el.innerHTML = `<div class="hr-ic" aria-hidden="true">📡</div><div class="hr-tx"><div class="hr-ch">Radar Seguro de Vida · notícia da semana${n.chapeu ? ' · ' + escapeHtml(n.chapeu) : ''}</div>
+    <a class="hr-t" href="${escapeHtml(link)}" target="_blank" rel="noopener">${escapeHtml(n.titulo)}</a>${n.gancho ? `<div class="hr-g">${escapeHtml(n.gancho)}</div>` : ''}
+    <a class="hr-ler" href="${escapeHtml(link)}" target="_blank" rel="noopener">Ler no Radar →</a></div>
+    <button type="button" class="hr-x" title="Esconder esta notícia" aria-label="Esconder esta notícia">✕</button>`;
+  el.querySelector('.hr-x').addEventListener('click', ()=>{ try{ localStorage.setItem('alianca_radar_fechou', n.href); }catch(_){} el.remove(); });
+  b.appendChild(el);
+}
+
 // crm_guia_usuario (cada um só a própria linha), com o navegador de reserva enquanto a tabela não responder.
 const GUIA = { estado:null };
 const guiaChave = ()=>'tc_guia:'+String(window._userEmail||'').toLowerCase();   // aparelho compartilhado: cada pessoa com o próprio guia
@@ -11198,6 +11249,7 @@ async function opHojeDialog(onlyMine){
     + (window.guiaEmCurso ? `<details class="hj-mais"><summary>Mais coisas do dia</summary>${restoDia}</details>` : restoDia)
     + `<div class="sg-row" style="margin-bottom:10px"><label class="chk"><input type="checkbox" id="hj-mine" ${onlyMine?'checked':''}> Só as minhas (${escapeHtml(me)})</label><span style="flex:1"></span><span class="tagx ${nxt<3?'warn':''}">Agenda da semana que vem: ${nxt} compromisso${nxt===1?'':'s'}${nxt<3?' — deixe-a cheia antes de a atual acabar':''}</span></div>`;
   if(typeof kbLembreteHoje==='function') kbLembreteHoje(document.getElementById('hj-body')).catch(()=>{});
+  try{ hjRadar(document.getElementById('hj-body')); }catch(_){}
   if(window.guiaProduto) guiaEstado().then(e=>{ if(!e.viu_renovacao_em) guiaSalvar({ viu_renovacao_em:new Date().toISOString() }); }).catch(()=>{});
   const b = document.getElementById('hj-body');
   b.querySelectorAll('[data-hjguia]').forEach(x=>x.addEventListener('click', ()=>{ if(x.classList.contains('hj-q-bt')){ const nb = document.querySelector('.nav-btn[data-view="operacao"]'); if(nb) nb.click(); setTimeout(()=>{ const im = document.getElementById('op-import'); if(im) im.click(); else guiaAbrir(); }, 600); } else guiaAbrir(); }));
@@ -12409,7 +12461,7 @@ async function admUsrHtml(){
     <label style="min-width:200px">Senha temporária (10+ caracteres)<input id="adm-n-senha" type="text" autocomplete="off" placeholder="digite ou clique em Gerar"></label>
     <button class="adm-b" id="adm-gerar" type="button">Gerar senha</button><button class="adm-b pri" id="adm-criar" type="button">Criar usuário</button></div></div>`;
   let obrig=false; try{ const r = await sb.rpc('crm_mfa_obrigatorio'); obrig = r.data===true; }catch(e){}
-  const mfaBox = `<div class="es-box" style="margin:0 0 14px"><div class="ql">🔐 Verificação em 2 etapas</div><div class="hint" style="margin:2px 0 8px">${ADM.usr.filter(u=>u.mfa).length} de ${ADM.usr.filter(u=>u.ativo).length} usuários ativos já cadastraram o código. Quando ligar a obrigatoriedade, quem ainda não cadastrou será levado a cadastrar no próximo acesso (sem isso não entra).</div><label style="font-size:13px"><input type="checkbox" id="adm-mfa-obrig" ${obrig?'checked':''}> Tornar a verificação em 2 etapas obrigatória para todos</label></div>`;
+  const mfaBox = window._mfaPausado ? `<div class="es-box" style="margin:0 0 14px"><div class="ql">🔐 Verificação em 2 etapas</div><div class="hint" style="margin:2px 0 0">No momento a verificação em 2 etapas está pausada pela equipe do CRM Aliança para todas as corretoras: o login pede só o e-mail e a senha. Quando ela voltar, este quadro mostra quem já cadastrou o código e a opção de torná-la obrigatória.</div></div>` : `<div class="es-box" style="margin:0 0 14px"><div class="ql">🔐 Verificação em 2 etapas</div><div class="hint" style="margin:2px 0 8px">${ADM.usr.filter(u=>u.mfa).length} de ${ADM.usr.filter(u=>u.ativo).length} usuários ativos já cadastraram o código. Quando ligar a obrigatoriedade, quem ainda não cadastrou será levado a cadastrar no próximo acesso (sem isso não entra).</div><label style="font-size:13px"><input type="checkbox" id="adm-mfa-obrig" ${obrig?'checked':''}> Tornar a verificação em 2 etapas obrigatória para todos</label></div>`;
   return mfaBox+novo+`<table class="adm-t"><thead><tr><th>Usuário</th><th>Nome</th><th>Papel</th><th>Módulos</th><th>Acesso</th><th>Senha</th><th>2 etapas</th><th>Último acesso</th><th>Criado em</th></tr></thead><tbody>${ADM.usr.map(u=>{ const bl = u.bloqueado || !u.ativo, voce = u.email.toLowerCase()===eu;
     return `<tr><td><b>${escapeHtml(u.email)}</b>${voce?' <span class="hint">(você)</span>':''}</td>
       <td><input class="adm-nome" data-e="${escapeHtml(u.email)}" value="${escapeHtml(u.nome||'')}" placeholder="Nome"></td>
@@ -12715,12 +12767,12 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
 })();
 </script>
 
-<script src="plataforma.js?v=202612021150"></script>
-<script src="painel.js?v=202612021150"></script>
-<script src="cobranca.js?v=202612021150"></script>
-<script src="cadastro.js?v=202612021150"></script>
-<script src="contrato.js?v=202612021150"></script>
-<script src="guarda.js?v=202612021150"></script>
-<script src="treinamento.js?v=202612021150"></script>
+<script src="plataforma.js?v=202612030831"></script>
+<script src="painel.js?v=202612030831"></script>
+<script src="cobranca.js?v=202612030831"></script>
+<script src="cadastro.js?v=202612030831"></script>
+<script src="contrato.js?v=202612030831"></script>
+<script src="guarda.js?v=202612030831"></script>
+<script src="treinamento.js?v=202612030831"></script>
 </body>
 </html>

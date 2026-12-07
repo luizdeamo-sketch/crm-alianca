@@ -8,7 +8,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#111827">
-<meta name="app-build" content="202612031128">
+<meta name="app-build" content="202612070842">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Aliança">
 <title>CRM Aliança - by Capacity Case</title>
@@ -4650,7 +4650,7 @@ async function pvOportunidades(p){
   const existingProdutos = new Set(rows.filter(o=>o.status!=='perdida').map(o=>o.produto));
   const sug = pvSuggestOpps(p, have, existingProdutos);
   host.innerHTML = `<div class="ql">Oportunidades por produto <small style="text-transform:none;font-family:inherit;color:var(--ink-faint)">— a etapa de cada produto vive aqui; o funil da pessoa (Aliança) acompanha automaticamente a mais avançada</small></div>
-    <div class="hint" style="background:var(--brand-soft,#eef0fb);border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.5"><b>Premissa da abordagem:</b> não começa pelo produto, começa pela vida do médico — <b>Carreira → RC</b> · <b>Renda → Vida + Saúde</b> · <b>Patrimônio → Consórcio</b>. Confirme o pilar de cada oportunidade abaixo.</div>
+    <div class="hint" style="background:var(--brand-soft,#eef0fb);border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.5"><b>Premissa da abordagem:</b> não começa pelo produto, começa pela vida do cliente (carreira, renda e patrimônio) — <b>Carreira → RC</b> · <b>Renda → Vida + Saúde</b> · <b>Patrimônio → Consórcio</b>. Confirme o pilar de cada oportunidade abaixo.</div>
     ${error?'<div class="om-err">'+escapeHtml(error.message)+'</div>':''}
     ${sug.length?`<div class="es-warn" style="margin-bottom:10px"><b>Sugestões de cross-sell / up-sell</b><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${sug.map((s,i)=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="om-save" data-sugopp="${i}" style="padding:5px 10px;font-size:12px">+ ${escapeHtml(s.produto)}</button><small style="color:var(--ink-soft)">${escapeHtml(s.motivo)}</small></div>`).join('')}</div></div>`:''}
     ${rows.length?`<table class="ca-table"><thead><tr><th>Produto</th><th>Pilar / necessidade</th><th>Etapa</th><th>Status</th><th>Prêmio previsto</th><th>Responsável</th><th></th></tr></thead><tbody>${rows.map(o=>`<tr data-opp="${o.id}"><td><b>${escapeHtml(o.produto)}</b></td><td><small><b>${escapeHtml(o.pilar||OPP_PILAR_DE[o.produto]||'—')}</b>${o.necessidade?'<br>'+escapeHtml(o.necessidade):''}${o.proximo_passo?'<br>→ '+escapeHtml(o.proximo_passo):''}</small></td><td>${escapeHtml((ETAPAS_FUNIL.find(e=>e.key===o.etapa)||{label:o.etapa}).label)}</td><td><span class="tagx ${o.status==='perdida'?'bad':(o.status==='ganha'?'':(o.status==='pausada'?'warn':''))}">${escapeHtml((OPP_STATUS.find(s=>s[0]===o.status)||[0,o.status])[1])}</span>${o.motivo_perda?'<br><small>'+escapeHtml(o.motivo_perda)+'</small>':''}</td><td>${fmtMoney(o.premio_previsto)}</td><td>${escapeHtml(o.responsavel||'—')}</td><td><a href="#" data-edit-opp="${o.id}">editar</a></td></tr>`).join('')}</tbody></table>`:'<div class="hint">Nenhuma oportunidade ainda.</div>'}
@@ -12767,12 +12767,12 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
 })();
 </script>
 
-<script src="plataforma.js?v=202612031128"></script>
-<script src="painel.js?v=202612031128"></script>
-<script src="cobranca.js?v=202612031128"></script>
-<script src="cadastro.js?v=202612031128"></script>
-<script src="contrato.js?v=202612031128"></script>
-<script src="guarda.js?v=202612031128"></script>
-<script src="treinamento.js?v=202612031128"></script>
+<script src="plataforma.js?v=202612070842"></script>
+<script src="painel.js?v=202612070842"></script>
+<script src="cobranca.js?v=202612070842"></script>
+<script src="cadastro.js?v=202612070842"></script>
+<script src="contrato.js?v=202612070842"></script>
+<script src="guarda.js?v=202612070842"></script>
+<script src="treinamento.js?v=202612070842"></script>
 </body>
 </html>

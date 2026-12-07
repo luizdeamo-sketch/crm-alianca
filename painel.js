@@ -756,6 +756,8 @@ ${linkCadastro(r.codigo_indicacao)}`;
     const bloco = (titulo, sub, l) => `<div class="card"><h3>${titulo} (${l.length})</h3><p class="sub">${sub}</p><div style="display:grid;gap:10px">${l.map(cartaoSug).join('') || '<span class="sub">Nada aqui.</span>'}</div></div>`;
     return `<div class="aviso">Toda sugestão de qualquer cliente passa primeiro pela <b>curadoria do Luiz</b>: libera, deixa para depois ou recusa, e pode responder a quem sugeriu. Só o que for <b>liberado</b> entra na fila de desenvolvimento. ${EST.souCuradoria ? 'Você está como <b>curadoria</b>.' : EST.souDev ? 'Você está como <b>desenvolvimento</b>: decide o andamento só do que foi liberado.' : ''}</div>
       ${bloco('1. Para decidir', 'Novas sugestões dos clientes.', pend)}
+      ${(() => { const ant = lib.filter((s) => s.corretora === 'CallMed' || s.corretora === 'Demonstração CRM Aliança').length;
+        return ant && EST.souDev ? `<div class="aviso" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>${ant} pedido${ant > 1 ? 's' : ''} antigo${ant > 1 ? 's' : ''} da CallMed e da Demonstração ainda na fila (vindos da Amanda).</span><button class="b" id="sg-encerrar-antigas">Encerrar as antigas da CallMed e da Demonstração</button></div>` : ''; })()}
       ${bloco('2. Liberadas para fazer', 'Aprovadas na curadoria, na ordem para executar.', lib)}
       ${bloco('Concluídas', 'As últimas entregues.', feitas)}
       ${bloco('Depois ou recusadas', 'Qualquer uma pode voltar para decidir.', resto)}`;
@@ -774,6 +776,14 @@ ${linkCadastro(r.codigo_indicacao)}`;
       catch (err) { alert(err.message); return; }
       desenhar();
     });
+    const enc = raiz.querySelector('#sg-encerrar-antigas');
+    if (enc) enc.onclick = async () => {
+      if (!confirm('Marcar como concluídos todos os pedidos antigos da CallMed e da Demonstração que estão na fila? Ninguém recebe mensagem.')) return;
+      enc.disabled = true;
+      try { const n = await rpc('crm_plataforma_sugestoes_encerrar_antigas'); await carregarSugestoes(); alert((n || 0) + ' pedido(s) encerrado(s).'); }
+      catch (err) { enc.disabled = false; alert(err.message); return; }
+      desenhar();
+    };
     raiz.querySelectorAll('[data-dev]').forEach((b) => b.onclick = async () => {
       const id = b.dataset.id;
       try { await rpc('crm_plataforma_sugestao_dev', { p_id: id, p_status: b.dataset.dev, p_resposta: val(`[data-resp="${id}"]`) }); await carregarSugestoes(); }

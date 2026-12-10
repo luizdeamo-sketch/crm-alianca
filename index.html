@@ -8,7 +8,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#111827">
-<meta name="app-build" content="202612070842">
+<meta name="app-build" content="202612101210">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Aliança">
 <title>CRM Aliança - by Capacity Case</title>
@@ -9586,6 +9586,8 @@ document.getElementById('op-import').addEventListener('click', ()=>{
   dz.addEventListener('click', ()=>inp.click()); dz.addEventListener('dragover', e=>{ e.preventDefault(); dz.classList.add('over'); }); dz.addEventListener('dragleave', ()=>dz.classList.remove('over'));
   dz.addEventListener('drop', e=>{ e.preventDefault(); ctLoadVarios([...e.dataTransfer.files]); }); inp.addEventListener('change', ()=>ctLoadVarios([...inp.files]));
   box.querySelector('#ct-modelo').addEventListener('click', async ()=>{
+    // 10/12/2026: quem baixa o modelo e não volta para importar ganha um lembrete no Hoje (ctLembreteHoje)
+    try{ localStorage.setItem('alianca_modelo_baixado', ymdToday()); }catch(_){}
     try{ await docsLoadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
       // exemplo: a mesma cliente com 2 apólices ocupa 2 linhas (mesmo CPF); um lead sem apólice ocupa 1 linha
       const ws = XLSX.utils.aoa_to_sheet([CT_TEMPLATE_HEADS,
@@ -9941,7 +9943,9 @@ async function ctRun(){
     document.querySelector('#dlg .dlg-body').innerHTML = `<div class="reco"><b>Importação concluída</b><br>• <b>${rel.novos}</b> cliente(s) importado(s)<br>• <b>${rel.atualizados}</b> cliente(s) atualizado(s)<br>• <b>${rel.apoNovas}</b> apólice(s) criada(s) e <b>${rel.apoAtualizadas}</b> atualizada(s)<br>• <b>${rel.avisos}</b> aviso(s) de renovação (30, 15 e 7 dias) criado(s)${enviarProsp?`<br>• <b>${rel.prospNovas||0}</b> enviado(s) para a Prospecção (${rel.prospJa||0} já estavam lá)`:''}<br>• <b style="color:${prob?'#c23636':'inherit'}">${prob}</b> com problema${leves?`<br>• ${leves} aviso(s) leve(s) (dado ruim ignorado, linha importada)`:''}</div>
       ${prob?`<details open style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">O que deu errado</summary><ul style="margin:6px 0 0 18px;font-size:12.5px">${rel.problemas.slice(0,20).map(x=>`<li>Linha ${x.linha}${x.nome?' ('+escapeHtml(x.nome)+')':''}: ${escapeHtml(x.motivo)}</li>`).join('')}${prob>20?`<li>… e mais ${prob-20} no arquivo abaixo</li>`:''}</ul></details>`:''}
       ${leves?`<details style="margin-top:6px"><summary style="cursor:pointer">Avisos leves</summary><ul style="margin:6px 0 0 18px;font-size:12.5px">${rel.leves.slice(0,15).map(x=>`<li>Linha ${x.linha} (${escapeHtml(x.nome)}): ${escapeHtml(x.motivo)}</li>`).join('')}</ul></details>`:''}
-      <div style="margin-top:12px;display:flex;gap:8px">${prob?'<button class="om-save" id="ct-baixa">Baixar linhas com problema (CSV)</button>':''}<button class="om-cancel" data-close>Fechar</button></div>`;
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${enviarProsp && ((rel.prospNovas||0)+(rel.prospJa||0))>0?`<button class="om-save" id="ct-ver-prosp">Ver os ${(rel.prospNovas||0)+(rel.prospJa||0)} na Prospecção</button>`:''}${prob?'<button class="om-save" id="ct-baixa">Baixar linhas com problema (CSV)</button>':''}<button class="om-cancel" data-close>Fechar</button></div>`;
+    // 10/12/2026: depois de importar uma lista, o corretor não achava onde ela foi parar; o botão leva direto para Vendas › Prospecção
+    const vp = document.getElementById('ct-ver-prosp'); if(vp) vp.addEventListener('click', ()=>{ dlgClose(); vdIrPara('pro'); });
     const bx = document.getElementById('ct-baixa'); if(bx) bx.addEventListener('click', ()=>{ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ctCsvProblemas(rel.problemas)],{type:'text/csv;charset=utf-8'})); a.download = 'importacao-problemas-'+ymd(new Date())+'.csv'; document.body.appendChild(a); a.click(); a.remove(); });
     showToast(`${rel.novos} importados · ${rel.atualizados} atualizados · ${prob} com problema`);
   }catch(e){ console.warn('importação:', e); err.textContent = 'Não consegui terminar a importação (confira a internet). Parte dos clientes pode já ter entrado: envie o arquivo de novo que o sistema não duplica quem já está. Se continuar, toque no 💬 e conte o que aconteceu.'; btn.disabled = false; btn.textContent = 'Tentar novamente'; }
@@ -10336,6 +10340,16 @@ async function kbResumoDia(por){
   const tot = `<tr class="kb-tot"><th>Σ Total</th>${dias.map(d=>{ const vs = KB_COLS.map(c=>val(d,c.k)); return `<td>${vs.every(v=>v==null)?'·':vs.reduce((a,v)=>a+(v||0),0)}</td>`; }).join('')}</tr>`;
   return `<div class="kb-dia"><table><thead><tr><th>Resumo diário</th>${dias.map(d=>`<th>${dm(d)}</th>`).join('')}</tr></thead><tbody>${linhas}${tot}</tbody></table>
     <div class="hint" style="margin-top:8px">${dias.length<=1?'O resumo começou a contar hoje: a cada noite o sistema guarda quantos cartões havia em cada coluna.':'Cada noite o sistema guarda quantos cartões havia em cada coluna; a última coluna é hoje, agora.'}</div></div>`;
+}
+// lembrete no Hoje (10/12/2026): baixou o modelo de planilha e ainda não importou nenhum cliente.
+// Lembra que dá para mandar a planilha do jeito que está (o sistema reconhece as colunas) e oferece ajuda pelo 💬.
+function ctLembreteHoje(host){
+  if(!host) return; let dia = null; try{ dia = localStorage.getItem('alianca_modelo_baixado'); }catch(_){ return; } if(!dia) return;
+  if(OP.pessoas.some(x=>opIsCliente(x.id))){ try{ localStorage.removeItem('alianca_modelo_baixado'); }catch(_){} return; }
+  const div = document.createElement('div'); div.className = 'msg-regra';
+  div.innerHTML = `📊 <b>Você baixou o modelo da planilha em ${fmtDate(dia).slice(0,5)}.</b> Não precisa preencher o modelo: pode enviar a planilha que você já usa, do jeito que está, que o sistema reconhece as colunas e mostra tudo antes de gravar. Prefere que a gente importe para você? Toque no 💬 e conte. <button class="om-save" style="margin-left:8px;padding:4px 12px" id="ct-hj-ir">Importar minha planilha</button>`;
+  host.prepend(div);
+  div.querySelector('#ct-hj-ir').addEventListener('click', ()=>{ const nb = document.querySelector('.nav-btn[data-view="operacao"]'); if(nb) nb.click(); setTimeout(()=>{ const im = document.getElementById('op-import'); if(im) im.click(); }, 600); });
 }
 // lembrete no Hoje (sábado, domingo e segunda): montar a lista da semana
 async function kbLembreteHoje(host){
@@ -11182,7 +11196,18 @@ async function hjTopo(renov){
       : `<div class="hj-q-n">Ainda não há apólices com vencimento.</div><div class="hj-q-t">Traga os PDFs das apólices: o sistema lê e mostra aqui quem renova primeiro.</div><button type="button" class="om-save hj-q-bt" data-hjguia>Trazer as apólices</button>`;
   return `<div class="hj-quadro">${corpo}</div>${linhaGuia}`;
 }
+// 10/12/2026: o Hoje demora alguns segundos para juntar tudo e não mostrava nada enquanto isso; quem clicava de novo
+// recomeçava a carga (corretor clicou 3 vezes seguidas). Agora aparece "Atualizando o seu dia…" e o clique repetido espera a carga em curso.
 async function opHojeDialog(onlyMine){
+  const vh = document.getElementById('view-hoje');
+  if(!vh.classList.contains('active')) return opHojeMontar(onlyMine);
+  if(HJ.carregando) return HJ.carregando;
+  const cab = vh.querySelector('.hj-cab'); let av = null;
+  if(cab){ av = document.createElement('span'); av.className = 'tagx'; av.id = 'hj-atualizando'; av.textContent = 'Atualizando o seu dia…'; const old = document.getElementById('hj-atualizando'); if(old) old.remove(); cab.appendChild(av); }
+  HJ.carregando = (async ()=>{ try{ return await opHojeMontar(onlyMine); } finally { HJ.carregando = null; if(av) av.remove(); } })();
+  return HJ.carregando;
+}
+async function opHojeMontar(onlyMine){
   const vh = document.getElementById('view-hoje');
   if(!vh.classList.contains('active')){ HJ.mine = !!onlyMine; dlgClose(); const nb = document.querySelector('.nav-btn[data-view="hoje"]'); if(nb) nb.click(); return; }
   HJ.mine = !!onlyMine;
@@ -11249,6 +11274,7 @@ async function opHojeDialog(onlyMine){
     + (window.guiaEmCurso ? `<details class="hj-mais"><summary>Mais coisas do dia</summary>${restoDia}</details>` : restoDia)
     + `<div class="sg-row" style="margin-bottom:10px"><label class="chk"><input type="checkbox" id="hj-mine" ${onlyMine?'checked':''}> Só as minhas (${escapeHtml(me)})</label><span style="flex:1"></span><span class="tagx ${nxt<3?'warn':''}">Agenda da semana que vem: ${nxt} compromisso${nxt===1?'':'s'}${nxt<3?' — deixe-a cheia antes de a atual acabar':''}</span></div>`;
   if(typeof kbLembreteHoje==='function') kbLembreteHoje(document.getElementById('hj-body')).catch(()=>{});
+  try{ ctLembreteHoje(document.getElementById('hj-body')); }catch(_){}
   try{ hjRadar(document.getElementById('hj-body')); }catch(_){}
   if(window.guiaProduto) guiaEstado().then(e=>{ if(!e.viu_renovacao_em) guiaSalvar({ viu_renovacao_em:new Date().toISOString() }); }).catch(()=>{});
   const b = document.getElementById('hj-body');
@@ -12767,12 +12793,12 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
 })();
 </script>
 
-<script src="plataforma.js?v=202612070842"></script>
-<script src="painel.js?v=202612070842"></script>
-<script src="cobranca.js?v=202612070842"></script>
-<script src="cadastro.js?v=202612070842"></script>
-<script src="contrato.js?v=202612070842"></script>
-<script src="guarda.js?v=202612070842"></script>
-<script src="treinamento.js?v=202612070842"></script>
+<script src="plataforma.js?v=202612101210"></script>
+<script src="painel.js?v=202612101210"></script>
+<script src="cobranca.js?v=202612101210"></script>
+<script src="cadastro.js?v=202612101210"></script>
+<script src="contrato.js?v=202612101210"></script>
+<script src="guarda.js?v=202612101210"></script>
+<script src="treinamento.js?v=202612101210"></script>
 </body>
 </html>

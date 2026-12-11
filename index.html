@@ -8,7 +8,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#111827">
-<meta name="app-build" content="202612101210">
+<meta name="app-build" content="202612111109">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Aliança">
 <title>CRM Aliança - by Capacity Case</title>
@@ -276,6 +276,26 @@ window.ALIANCA = {
   .gp-pe{ margin-top:18px; color:var(--ink-faint); font-size:13.5px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .gp-cont{ font-size:10.5px; opacity:.8; }
   @media (max-width:760px){ #view-comeco{ padding:16px !important; } .gp-h{ font-size:20px; } }
+  /* passo a passo, uma etapa por tela (11/12/2026): botões grandes para o dedo no tablet e no celular */
+  body.so-guia #rail .nav-btn[data-view]:not([data-view="comeco"]):not([data-view="sugestoes"]):not([data-view="admin"]), body.so-guia #nav-mais{ display:none !important; }
+  .gw{ display:grid; gap:18px; }
+  .gw-etapas{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .gw-et i{ display:block; height:7px; border-radius:99px; background:var(--border); }
+  .gw-et.ok i{ background:#1f7a4d; } .gw-et.agora i{ background:var(--navy); }
+  .gw-et span{ display:block; font-size:14px; color:var(--ink-soft); margin-top:6px; }
+  .gw-et.agora span{ color:var(--navy); font-weight:700; } .gw-et.ok span{ color:#1f7a4d; }
+  .gw-h{ font-size:clamp(22px,2.4vw,30px); line-height:1.25; margin:8px 0 0; color:var(--navy); }
+  .gw-sub{ font-size:17px; line-height:1.55; color:var(--ink-soft); margin:0; }
+  .gw-dz{ display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; padding:46px 16px; border:2px dashed #aab3c8; border-radius:16px; background:var(--surface); cursor:pointer; font:inherit; color:inherit; }
+  .gw-dz:hover, .gw-dz:focus-visible, .gw-dz.over{ border-color:var(--navy); background:#f3f5fb; outline:none; }
+  .gw-dz b{ font-size:19px; color:var(--navy); } .gw-dz span{ font-size:15px; color:var(--ink-soft); } .gw-dz .gw-dz-ico{ font-size:36px; }
+  .gw-alt{ width:100%; min-height:54px; font:inherit; font-size:16.5px; font-weight:600; color:var(--navy); background:var(--surface); border:1px solid var(--border); border-radius:12px; cursor:pointer; }
+  .gw-alt:hover, .gw-alt:focus-visible{ border-color:var(--navy); outline:none; }
+  .gw-pri{ min-height:54px; font-size:17px !important; padding:0 28px !important; border-radius:12px !important; justify-self:start; }
+  .gw-links{ text-align:center; color:var(--ink-faint); font-size:15px; } .gw-links .gp-link{ font-size:15px; min-height:44px; }
+  .gw-espera{ background:#eef6f0; border:1px solid #bfe0c9; border-radius:14px; padding:18px; font-size:16.5px; line-height:1.6; }
+  .gw-pe{ text-align:center; } .gw-pe .gp-link{ font-size:14px; }
+  @media (max-width:600px){ .gw-et span{ font-size:12px; } .gw-pri{ justify-self:stretch; } .gw-dz{ padding:34px 12px; } }
 /* Mensagens do ano (12/11/2026) */
 .msg-regra{background:#fff8e6;border:1px solid #f0d48a;color:#6b4e00;border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:13.5px;line-height:1.5}
 .msg-intro div:last-child{line-height:1.6}
@@ -11008,35 +11028,120 @@ function guiaPassos(d, e){
     { k:'ver', feito:!!e.viu_renovacao_em, t:'Veja quem renova nos próximos 60 dias', x:d.renovam ? `${d.renovam} apólice${d.renovam>1?'s':''} vence${d.renovam>1?'m':''} nos próximos 60 dias.` : 'A lista fica no Hoje, o primeiro item do menu.', b:'Ver quem renova', a:'hoje' },
     { k:'msg', feito:d.msgs>0, t:'Mande a primeira mensagem de renovação', x:d.msgs>0 ? 'Feito! O sistema registrou a conversa na ficha do cliente.' : 'No Hoje, toque em WhatsApp ao lado do cliente: a mensagem vem pronta, você ajusta e envia.', b:'Escolher o cliente e mandar', a:'hoje', pulado:pulou('msg') && !d.msgs, pular:true } ];
 }
+// Passo a passo da entrada (11/12/2026, pedido do Luiz: "feijão com arroz", pensado também para tablet).
+// Antes: uma tela só com 4 portas + a lista dos 4 passos + o menu inteiro. Agora: uma etapa por tela, com uma ação grande,
+// e enquanto não houver nenhum cliente o menu fica só com o passo a passo, Sugestões e Admin (body.so-guia).
+const GW_ROTULOS = { clientes:'Seus clientes', apolices:'Vencimentos', ver:'Quem renova', msg:'1ª mensagem' };
+const GW_AUT = 'Autorizo a equipe do CRM Aliança a abrir estes arquivos só para importar os meus clientes na minha conta. Depois da importação, os arquivos são apagados.';
+function guiaModoFoco(on){ document.body.classList.toggle('so-guia', !!on); }
 async function guiaRender(){
   const el = document.getElementById('comeco-body'); if(!el) return;
   const [e, d] = await Promise.all([guiaEstado(), guiaDados()]);
   GUIA.dados = d; GUIA.dadosEm = Date.now();
+  let ped = null;
+  try{ const r = await sb.from('crm_importacao_pedidos').select('id,criado_em,arquivos').eq('status','aguardando').order('criado_em',{ ascending:false }).limit(1);
+    if(!r.error && r.data && r.data.length) ped = r.data[0]; }catch(_){}
   const passos = guiaPassos(d, e), feitos = passos.filter(p=>p.feito||p.pulado).length, prox = passos.find(p=>!p.feito && !p.pulado);
   guiaBotao(e, feitos);
   window.guiaEmCurso = !e.escondido && feitos<passos.length && e.pulados.includes('_novato');
   menuEnxuto();
+  guiaModoFoco(!e.escondido && !d.clientes);
   const nome = (()=>{ try{ return String(curUserName()||'').split(' ')[0]; }catch(er){ return ''; } })();
-  const portas = d.apolices ? '' : `<h3 class="gp-q">${d.clientes ? 'Traga o resto dos seus clientes:' : 'O que você tem hoje dos seus clientes?'} <small style="font-weight:400;color:var(--ink-soft)">Toque no que for o seu caso.</small></h3>
-    <div class="gp-portas">
-      <button type="button" class="gp-porta" data-gp="planilha"><span class="gp-ico">📊</span><b>Uma planilha</b><span>Excel ou CSV com nome, telefone e apólice. O sistema mostra tudo antes de gravar.</span></button>
-      <button type="button" class="gp-porta" data-gp="pdfs"><span class="gp-ico">📄</span><b>Os PDFs das apólices</b><span>Arraste vários de uma vez: o sistema lê e cria cliente e apólice.</span></button>
-      <button type="button" class="gp-porta" data-gp="um"><span class="gp-ico">✍️</span><b>Nada organizado</b><span>Comece pelos clientes que renovam primeiro: nome, telefone e quando vence. Leva 1 minuto cada.</span></button>
-      <button type="button" class="gp-porta" data-gp="zero"><span class="gp-ico">🌱</span><b>Estou começando agora</b><span>Ainda não tenho carteira. Anote quem você conhece e quem te indicaram: o sistema monta a sua lista da semana para ligar.</span></button>
-    </div>`;
-  const topo = feitos===passos.length
-    ? `<h2 class="gp-h">Pronto! Você já usa o CRM no dia a dia.</h2><p class="gp-sub">Toda manhã, abra o Hoje (o primeiro item do menu): quem renova, quem faz aniversário e o que ficou para hoje.</p>`
-    : d.clientes
-      ? `<h2 class="gp-h">${nome ? escapeHtml(nome)+', f' : 'F'}alta${passos.length-feitos>1?'m':''} ${passos.length-feitos} passo${passos.length-feitos>1?'s':''} para a primeira mensagem de renovação</h2><p class="gp-sub">O CRM Aliança lembra de cada renovação dos seus clientes e deixa a mensagem pronta para o WhatsApp. Em poucos minutos você sabe quem renova nos próximos 60 dias e já fala com o primeiro.</p>`
-      : `<h2 class="gp-h">Bem-vindo${nome ? ', '+escapeHtml(nome) : ''}! Em 15 minutos você vê quem renova e manda a primeira mensagem.</h2><p class="gp-sub">Comece trazendo os seus clientes. Não precisa ter nada arrumado.</p>`;
-  el.innerHTML = `${topo}${portas}
-    <div class="gp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${passos.length}" aria-valuenow="${feitos}" aria-label="Passos feitos"><i style="width:${Math.round(feitos/passos.length*100)}%"></i></div>
-    <ol class="gp-lista">${passos.map((p,i)=>`<li class="gp-passo${p.feito?' ok':''}${p===prox?' agora':''}${p.pulado?' pulado':''}">
-      <span class="gp-n" aria-hidden="true">${p.feito?'✓':i+1}</span>
-      <div><b>${p.t}</b>${p.pulado?' <span class="gp-tag">pulado</span>':''}<div class="gp-x">${p.x}</div>
-        ${!p.feito && p.b && p===prox ? `<div class="gp-acoes"><button type="button" class="om-save hj-q-bt" data-gp="${p.a}">${p.b}</button>${p.pular && !p.pulado ? `<button type="button" class="gp-link" data-gp-pular="${p.k}">Ainda não tenho</button>` : ''}</div>` : ''}</div></li>`).join('')}</ol>
-    <div class="gp-pe">${feitos===passos.length ? '<button type="button" class="om-save hj-q-bt" data-gp="esconder">Fechar o guia</button>' : '<button type="button" class="gp-link" data-gp="esconder">Esconder este guia</button> <span>Para reabrir depois: balão 💬 › Como funciona o CRM Aliança.</span>'}</div>
-    <input type="file" id="gp-file" multiple accept=".pdf,image/*" hidden>`;
+  const barra = `<div class="gw-etapas" role="list" aria-label="Etapas">${passos.map((p,i)=>`<div role="listitem" class="gw-et${p.feito||p.pulado?' ok':''}${p===prox?' agora':''}"><i></i><span>${p.feito?'✓ ':''}${i+1}. ${GW_ROTULOS[p.k]||p.t}</span></div>`).join('')}</div>`;
+  const alt = `<button type="button" class="gw-alt" data-gp="pedir">🤝 Prefiro que vocês importem para mim</button>`;
+  let corpo;
+  if(!prox){
+    corpo = `<h2 class="gw-h">Pronto! Você já usa o CRM Aliança no dia a dia.</h2>
+      <p class="gw-sub">Toda manhã, abra o <b>Hoje</b>: quem renova, quem faz aniversário e o que ficou para hoje. Lista nova de clientes? Ela entra em <b>Clientes › Importar</b>.</p>
+      <button type="button" class="om-save gw-pri" data-gp="hoje">Ir para o Hoje</button>`;
+  } else if(prox.k==='clientes' && ped){
+    const q = (ped.arquivos||[]).length;
+    corpo = `<h2 class="gw-h">Recebemos ${q===1?'o seu arquivo':'os seus '+q+' arquivos'}${nome?', '+escapeHtml(nome):''}.</h2>
+      <div class="gw-espera">A equipe do CRM Aliança está colocando os seus clientes no sistema. <b>Você não precisa fazer mais nada:</b> assim que eles entrarem, este passo avança sozinho e você vê quem renova primeiro.<br><small>Enviado em ${new Date(ped.criado_em).toLocaleString('pt-BR',{ day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}.</small></div>
+      <div class="gw-links">Quer tentar sozinho? <button type="button" class="gp-link" data-gp="arquivo">Escolher um arquivo</button></div>`;
+  } else if(prox.k==='clientes'){
+    corpo = `<h2 class="gw-h">${nome ? 'Bem-vindo, '+escapeHtml(nome)+'! ' : 'Bem-vindo! '}Primeiro, traga os seus clientes</h2>
+      <p class="gw-sub">Do jeito que estiver: planilha do Excel, PDFs das apólices ou os contatos do celular. O sistema arruma sozinho e mostra tudo antes de gravar.</p>
+      <button type="button" class="gw-dz" data-gp="arquivo"><span class="gw-dz-ico" aria-hidden="true">📂</span><b>Toque para escolher o arquivo</b><span>ou arraste aqui</span></button>
+      ${alt}
+      <div class="gw-links"><button type="button" class="gp-link" data-gp="um">Não tenho nada organizado</button> · <button type="button" class="gp-link" data-gp="zero">Estou começando agora</button></div>`;
+  } else if(prox.k==='apolices'){
+    corpo = `<h2 class="gw-h">Ótimo: ${d.clientes} cliente${d.clientes>1?'s':''} no sistema. Agora, quando vence cada seguro?</h2>
+      <p class="gw-sub">Arraste os PDFs das apólices: o sistema lê a seguradora, o prêmio e o vencimento. Você só confere. É com o vencimento que o CRM avisa a renovação.</p>
+      <button type="button" class="gw-dz" data-gp="pdfs"><span class="gw-dz-ico" aria-hidden="true">📄</span><b>Toque para escolher os PDFs</b><span>ou arraste aqui (pode ser vários de uma vez)</span></button>
+      ${alt}
+      <div class="gw-links"><button type="button" class="gp-link" data-gp-pular="apolices">Ainda não tenho as apólices</button></div>`;
+  } else if(prox.k==='ver'){
+    corpo = `<h2 class="gw-h">${d.renovam ? `${d.renovam} seguro${d.renovam>1?'s':''} vence${d.renovam>1?'m':''} nos próximos 60 dias` : 'Veja quem renova primeiro'}</h2>
+      <p class="gw-sub">O <b>Hoje</b> mostra, em ordem, quem renova primeiro, quem faz aniversário e o que ficou para hoje. É a tela de todo dia.</p>
+      <button type="button" class="om-save gw-pri" data-gp="hoje">Ver quem renova</button>`;
+  } else {
+    corpo = `<h2 class="gw-h">Último passo: mande a primeira mensagem de renovação</h2>
+      <p class="gw-sub">No Hoje, toque em <b>WhatsApp</b> ao lado do cliente. A mensagem vem pronta: você ajusta e envia. O sistema anota a conversa na ficha do cliente.</p>
+      <button type="button" class="om-save gw-pri" data-gp="hoje">Escolher o cliente e mandar</button>
+      <div class="gw-links"><button type="button" class="gp-link" data-gp-pular="msg">Agora não</button></div>`;
+  }
+  el.innerHTML = `<div class="gw">${barra}${corpo}
+    <div class="gw-pe"><button type="button" class="gp-link" data-gp="esconder">Esconder o passo a passo</button></div></div>
+    <input type="file" id="gp-file" multiple accept=".pdf,image/*" hidden>
+    <input type="file" id="gp-arq" multiple accept=".csv,.xlsx,.xls,.pdf,.vcf,text/vcard,text/x-vcard" hidden>`;
+  const dz = el.querySelector('.gw-dz');
+  if(dz){
+    dz.addEventListener('dragover', ev=>{ ev.preventDefault(); dz.classList.add('over'); });
+    dz.addEventListener('dragleave', ()=>dz.classList.remove('over'));
+    dz.addEventListener('drop', ev=>{ ev.preventDefault(); dz.classList.remove('over'); const fs = [...ev.dataTransfer.files]; if(!fs.length) return;
+      if(dz.dataset.gp==='pdfs'){ caLote(fs).then(()=>guiaRender()); } else guiaArquivos(fs); });
+  }
+}
+// planilha, PDFs ou contatos: abre a importação de sempre (a IA lê as colunas e mostra a conferência antes de gravar)
+function guiaArquivos(fs){
+  const i = document.getElementById('op-import'); if(!i){ showToast('Abra Clientes › Importar.'); return; }
+  i.click(); ctLoadVarios(fs);
+}
+// "Prefiro que vocês importem para mim": os arquivos sobem para a área privada da corretora e o pedido aparece no Painel do Luiz
+function guiaPedirImportacao(){
+  const box = dlgOpen(`<div class="om-title"><div><h3>Deixe que a gente importa</h3><div class="om-sub">Envie os seus arquivos do jeito que estão: planilhas, PDFs das apólices ou fotos. A equipe do CRM Aliança coloca os clientes e as apólices na sua conta.</div></div><button data-close>✕</button></div>
+    <div class="dlg-body" style="display:grid;gap:12px">
+      <div class="dz" id="pi-dz"><b>📂 Toque para escolher os arquivos</b><br><small>ou arraste aqui</small><input type="file" id="pi-file" multiple hidden accept=".csv,.xlsx,.xls,.pdf,.vcf,image/*"></div>
+      <div id="pi-lista" class="hint"></div>
+      <label class="fl"><span>Quer explicar alguma coisa? (opcional)</span><textarea id="pi-obs" rows="2" placeholder="Ex.: a segunda aba da planilha tem os clientes de vida"></textarea></label>
+      <label class="chk" style="align-items:flex-start;gap:10px;font-size:15px"><input type="checkbox" id="pi-ok" style="margin-top:3px"> <span>${GW_AUT}</span></label>
+      <div class="om-err" id="pi-err" hidden></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="om-cancel" data-close>Cancelar</button><button type="button" class="om-save" id="pi-env">Enviar para importar</button></div>
+    </div>`, true);
+  let arqs = [];
+  const inp = box.querySelector('#pi-file'), dz = box.querySelector('#pi-dz'), lista = box.querySelector('#pi-lista'), err = box.querySelector('#pi-err');
+  const mostra = ()=>{ lista.textContent = arqs.length ? arqs.length+' arquivo(s): '+arqs.map(f=>f.name).join(', ') : ''; };
+  const junta = fs=>{ const grandes = fs.filter(f=>f.size > 25*1024*1024); if(grandes.length){ err.hidden = false; err.textContent = 'Arquivo grande demais (máximo 25 MB): '+grandes.map(f=>f.name).join(', '); }
+    arqs = arqs.concat(fs.filter(f=>f.size <= 25*1024*1024)); mostra(); };
+  dz.addEventListener('click', ()=>inp.click());
+  dz.addEventListener('dragover', e=>{ e.preventDefault(); dz.classList.add('over'); }); dz.addEventListener('dragleave', ()=>dz.classList.remove('over'));
+  dz.addEventListener('drop', e=>{ e.preventDefault(); dz.classList.remove('over'); junta([...e.dataTransfer.files]); });
+  inp.addEventListener('change', ()=>{ junta([...inp.files]); inp.value = ''; });
+  box.querySelector('#pi-env').addEventListener('click', async ev=>{
+    const btn = ev.currentTarget; err.hidden = true;
+    if(!arqs.length){ err.hidden = false; err.textContent = 'Escolha pelo menos um arquivo.'; return; }
+    if(!box.querySelector('#pi-ok').checked){ err.hidden = false; err.textContent = 'Para a equipe poder abrir os arquivos, marque a autorização.'; return; }
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    const subidos = [];
+    try{
+      for(const f of arqs){
+        const seguro = String(f.name||'arquivo').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-80);
+        const path = 'importacao/'+(crypto.randomUUID ? crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2))+'/'+seguro;
+        const { error } = await sb.storage.from('crm-docs').upload(path, f, { contentType:f.type||'application/octet-stream', upsert:false });
+        if(error) throw error;
+        subidos.push({ path, nome:f.name, tamanho:f.size });
+      }
+      const { error } = await sb.from('crm_importacao_pedidos').insert({ arquivos:subidos, observacao:(box.querySelector('#pi-obs').value||'').trim()||null, autorizacao:GW_AUT });
+      if(error) throw error;
+      dlgClose(); showToast('Recebemos os seus arquivos. Assim que os clientes entrarem, o passo a passo avança sozinho.');
+      guiaRender();
+    }catch(e){
+      try{ if(subidos.length) await sb.storage.from('crm-docs').remove(subidos.map(x=>x.path)); }catch(_){}
+      err.hidden = false; err.textContent = 'Não consegui enviar ('+(e.message||e)+'). Confira a internet e tente de novo. Se continuar, toque no 💬 e conte o que aconteceu.';
+      btn.disabled = false; btn.textContent = 'Enviar para importar';
+    }
+  });
 }
 function guiaBotao(e, feitos){
   const b = document.querySelector('.nav-btn[data-view="comeco"]'); if(!b) return;
@@ -11047,7 +11152,9 @@ function guiaAbrir(){ const b = document.querySelector('.nav-btn[data-view="come
 async function guiaIniciar(){
   window.guiaProduto = true;
   try{ menuEnxuto(); }catch(_){}
-  setTimeout(()=>{ if(window.tourTalvez) window.tourTalvez(); }, 1500);   // tour do sistema na 1ª entrada (27/11/2026)
+  // tour do sistema na 1ª entrada (27/11/2026). 11/12/2026: só depois que o primeiro cliente entra; antes disso o menu nem aparece
+  // (passo a passo em tela cheia) e o tour explicaria botões escondidos
+  setTimeout(async ()=>{ try{ const d = GUIA.dados || await guiaDados(); if(d.clientes>0 && window.tourTalvez) window.tourTalvez(); }catch(_){} }, 1500);
   try{
     const e = await guiaEstado(); if(e.escondido) return;
     const d = await guiaDados(), passos = guiaPassos(d, e), feitos = passos.filter(p=>p.feito||p.pulado).length;
@@ -11067,16 +11174,19 @@ document.getElementById('comeco-body').addEventListener('click', async ev=>{
   const b = ev.target.closest('[data-gp]'); if(!b) return;
   const a = b.dataset.gp;
   if(a==='planilha'){ const i = document.getElementById('op-import'); if(i) i.click(); }
+  else if(a==='arquivo') document.getElementById('gp-arq').click();
+  else if(a==='pedir') guiaPedirImportacao();
   else if(a==='pdfs') document.getElementById('gp-file').click();
   else if(a==='um') cadRapido(()=>guiaRender());
   else if(a==='zero'){ try{ if(typeof KB!=='undefined'){ KB.modo = 'kanban'; localStorage.setItem('kb_modo','kanban'); } }catch(_){}
     const nb = document.querySelector('.nav-btn[data-view="operacao"]'); if(nb) nb.click(); setTimeout(()=>{ if(typeof kbNovaIndicacao==='function') kbNovaIndicacao(); }, 900); }
   else if(a==='hoje') opHojeDialog(false);
-  else if(a==='esconder'){ await guiaSalvar({ escondido:true }); window.guiaEmCurso = false; menuEnxuto(); const op = document.querySelector('.nav-btn[data-view="operacao"]'); guiaBotao(GUIA.estado, 0); if(op) op.click(); }
+  else if(a==='esconder'){ await guiaSalvar({ escondido:true }); window.guiaEmCurso = false; guiaModoFoco(false); menuEnxuto(); const op = document.querySelector('.nav-btn[data-view="operacao"]'); guiaBotao(GUIA.estado, 0); if(op) op.click(); }
 });
 document.getElementById('comeco-body').addEventListener('change', async ev=>{
-  if(ev.target.id!=='gp-file' || !ev.target.files.length) return;
+  if((ev.target.id!=='gp-file' && ev.target.id!=='gp-arq') || !ev.target.files.length) return;
   const fs = [...ev.target.files]; ev.target.value = '';
+  if(ev.target.id==='gp-arq'){ guiaArquivos(fs); return; }
   await caLote(fs); guiaRender();
 });
 function menuEnxuto(){
@@ -12793,12 +12903,12 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
 })();
 </script>
 
-<script src="plataforma.js?v=202612101210"></script>
-<script src="painel.js?v=202612101210"></script>
-<script src="cobranca.js?v=202612101210"></script>
-<script src="cadastro.js?v=202612101210"></script>
-<script src="contrato.js?v=202612101210"></script>
-<script src="guarda.js?v=202612101210"></script>
-<script src="treinamento.js?v=202612101210"></script>
+<script src="plataforma.js?v=202612111109"></script>
+<script src="painel.js?v=202612111109"></script>
+<script src="cobranca.js?v=202612111109"></script>
+<script src="cadastro.js?v=202612111109"></script>
+<script src="contrato.js?v=202612111109"></script>
+<script src="guarda.js?v=202612111109"></script>
+<script src="treinamento.js?v=202612111109"></script>
 </body>
 </html>

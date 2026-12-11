@@ -105,6 +105,7 @@
       try { await carregarSugestoes(); } catch (e) { EST.sugestoes = []; }
       try { EST.alertas = (await rpc('crm_plataforma_alertas_entrada')) || []; } catch (e) { EST.alertas = []; }
       try { EST.solic = (await rpc('crm_plataforma_solicitacoes')) || []; EST.indic = (await rpc('crm_plataforma_indicadores')) || []; } catch (e) { EST.solic = EST.solic || []; EST.indic = EST.indic || []; }
+      try { EST.imp = (await rpc('crm_plataforma_importacoes')) || []; } catch (e) { EST.imp = EST.imp || []; }
     } catch (e) { raiz.innerHTML = `<div style="padding:40px">Erro ao carregar o painel: ${esc(e.message)} <button class="b" id="pp-x">Fechar</button></div>`; raiz.querySelector('#pp-x').onclick = fechar; return; }
     desenhar();
   }
@@ -117,7 +118,7 @@
     const revisao = lista.filter((c) => c.contrato && c.contrato.status === 'revisao').length, aguardando = lista.filter((c) => c.contrato && c.contrato.status === 'pendente').length;
     raiz.innerHTML = `
       <header class="pp"><div><h2>🏢 Painel da Plataforma</h2><small>Clientes, contratos, planos e administradores. Nenhum dado dos clientes deles aparece aqui.</small></div>
-        <div class="pp-abas"><button data-aba="acompanhar" class="${EST.aba === 'acompanhar' ? 'on' : ''}">Acompanhamento</button><button data-aba="cadastros" class="${EST.aba === 'cadastros' ? 'on' : ''}">Cadastros${(EST.solic || []).filter((x) => x.status === 'pendente').length ? ' (' + (EST.solic || []).filter((x) => x.status === 'pendente').length + ')' : ''}</button><button data-aba="corretoras" class="${EST.aba === 'corretoras' ? 'on' : ''}">Corretoras</button><button data-aba="usuarios" class="${EST.aba === 'usuarios' ? 'on' : ''}">Administradores</button><button data-aba="contrato" class="${EST.aba === 'contrato' ? 'on' : ''}">Contrato</button><button data-aba="sugestoes" class="${EST.aba === 'sugestoes' ? 'on' : ''}">Sugestões${(EST.sugPend || 0) ? ' (' + EST.sugPend + ')' : ''}</button><button data-aba="historico" class="${EST.aba === 'historico' ? 'on' : ''}">Histórico</button><button class="pp-fechar" id="pp-fechar">✕ Voltar ao sistema</button></div></header>
+        <div class="pp-abas"><button data-aba="acompanhar" class="${EST.aba === 'acompanhar' ? 'on' : ''}">Acompanhamento</button><button data-aba="cadastros" class="${EST.aba === 'cadastros' ? 'on' : ''}">Cadastros${(EST.solic || []).filter((x) => x.status === 'pendente').length ? ' (' + (EST.solic || []).filter((x) => x.status === 'pendente').length + ')' : ''}</button><button data-aba="importacoes" class="${EST.aba === 'importacoes' ? 'on' : ''}">Importações${(EST.imp || []).filter((x) => x.status === 'aguardando').length ? ' (' + (EST.imp || []).filter((x) => x.status === 'aguardando').length + ')' : ''}</button><button data-aba="corretoras" class="${EST.aba === 'corretoras' ? 'on' : ''}">Corretoras</button><button data-aba="usuarios" class="${EST.aba === 'usuarios' ? 'on' : ''}">Administradores</button><button data-aba="contrato" class="${EST.aba === 'contrato' ? 'on' : ''}">Contrato</button><button data-aba="sugestoes" class="${EST.aba === 'sugestoes' ? 'on' : ''}">Sugestões${(EST.sugPend || 0) ? ' (' + EST.sugPend + ')' : ''}</button><button data-aba="historico" class="${EST.aba === 'historico' ? 'on' : ''}">Histórico</button><button class="pp-fechar" id="pp-fechar">✕ Voltar ao sistema</button></div></header>
       <main>
         <div class="kpis">
           <div class="kpi"><b>${ativas}</b><span>corretoras ativas</span></div>
@@ -130,7 +131,7 @@
         </div>
         ${alertasEntrada()}
         ${EST.aviso || ''}
-        ${EST.aba === 'acompanhar' ? telaAcompanhar() : EST.aba === 'cadastros' ? telaCadastros() : EST.aba === 'corretoras' ? telaCorretoras() : EST.aba === 'pagamentos' ? telaPagamentos() : EST.aba === 'contrato' ? telaContrato() : EST.aba === 'historico' ? telaHistorico() : EST.aba === 'sugestoes' ? telaSugestoes() : telaUsuarios()}
+        ${EST.aba === 'acompanhar' ? telaAcompanhar() : EST.aba === 'cadastros' ? telaCadastros() : EST.aba === 'importacoes' ? telaImportacoes() : EST.aba === 'corretoras' ? telaCorretoras() : EST.aba === 'pagamentos' ? telaPagamentos() : EST.aba === 'contrato' ? telaContrato() : EST.aba === 'historico' ? telaHistorico() : EST.aba === 'sugestoes' ? telaSugestoes() : telaUsuarios()}
       </main>`;
     raiz.querySelector('#pp-fechar').onclick = fechar;
     raiz.querySelectorAll('[data-aba]').forEach((b) => b.onclick = async () => { EST.aba = b.dataset.aba; EST.aviso = '';
@@ -138,7 +139,52 @@
       if (EST.aba === 'sugestoes') { try { await carregarSugestoes(); } catch (err) { alert(err.message); return; } }
       if (EST.aba === 'acompanhar') { try { EST.acomp = (await rpc('crm_plataforma_acompanhamento')) || []; } catch (err) { alert(err.message); return; } }
       desenhar(); });
-    if (EST.aba === 'acompanhar') ligarAcompanhar(); else if (EST.aba === 'cadastros') ligarCadastros(); else if (EST.aba === 'corretoras') ligarCorretoras(); else if (EST.aba === 'pagamentos') ligarPagamentos(); else if (EST.aba === 'contrato') ligarContrato(); else if (EST.aba === 'historico') ligarHistorico(); else if (EST.aba === 'sugestoes') ligarSugestoes(); else ligarUsuarios();
+    if (EST.aba === 'acompanhar') ligarAcompanhar(); else if (EST.aba === 'cadastros') ligarCadastros(); else if (EST.aba === 'importacoes') ligarImportacoes(); else if (EST.aba === 'corretoras') ligarCorretoras(); else if (EST.aba === 'pagamentos') ligarPagamentos(); else if (EST.aba === 'contrato') ligarContrato(); else if (EST.aba === 'historico') ligarHistorico(); else if (EST.aba === 'sugestoes') ligarSugestoes(); else ligarUsuarios();
+  }
+
+  /* ---------- importações (11/12/2026, pedido do Luiz): "Prefiro que vocês importem para mim" ----------
+     O corretor sobe os arquivos pelo sistema e autoriza a equipe a abrir só para importar. Aqui o Luiz baixa, importa e marca;
+     ao marcar (importado ou cancelado), os arquivos são apagados. */
+  const tamanho = (n) => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB';
+  function telaImportacoes() {
+    const L = EST.imp || [], pend = L.filter((x) => x.status === 'aguardando'), feitos = L.filter((x) => x.status !== 'aguardando');
+    const cartao = (x) => `<div style="border:1px solid #e4e6e2;border-radius:12px;padding:14px;background:#fff;display:grid;gap:10px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline"><b style="font-size:17px">${esc(x.corretora || 'Corretora')}</b><span>${esc(x.criado_por || '')}</span>
+        <small style="color:#5d6871;margin-left:auto">${quando(x.criado_em)}</small></div>
+      ${x.observacao ? `<div><small style="color:#5d6871">Recado</small><br>${esc(x.observacao)}</div>` : ''}
+      ${x.status === 'aguardando' ? `<div style="display:grid;gap:6px">${(x.arquivos || []).map((a, i) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>📎 ${esc(a.nome)} <small style="color:#5d6871">(${tamanho(a.tamanho)})</small></span><button class="b" data-imp-baixar="${x.id}" data-i="${i}">Baixar</button></div>`).join('')}</div>
+        <small style="color:#5d6871">A corretora autorizou abrir estes arquivos só para importar. Ao marcar abaixo, eles são apagados.</small>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b pri" data-imp-ok="${x.id}">✅ Marcar como importado</button><button class="b" data-imp-cancelar="${x.id}">Cancelar pedido</button></div>`
+        : `<small><b>${x.status === 'importado' ? '✅ Importado' : '✕ Cancelado'}</b> em ${dataBR(x.concluido_em)}${x.resultado ? ' · ' + esc(x.resultado) : ''} · arquivos apagados</small>`}</div>`;
+    return `<section style="display:grid;gap:14px">
+      <div><h3 style="margin:0">Pedidos de importação</h3><small>Quem tocou em "Prefiro que vocês importem para mim" no passo a passo. Baixe, trate os arquivos e marque quando os clientes estiverem na conta da corretora.</small></div>
+      ${pend.length ? pend.map(cartao).join('') : '<div class="aviso">Nenhum pedido esperando.</div>'}
+      ${feitos.length ? `<details><summary><b>Já resolvidos (${feitos.length})</b></summary><div style="display:grid;gap:10px;margin-top:10px">${feitos.map(cartao).join('')}</div></details>` : ''}
+    </section>`;
+  }
+  function ligarImportacoes() {
+    const achar = (id) => (EST.imp || []).find((x) => x.id === id);
+    raiz.querySelectorAll('[data-imp-baixar]').forEach((b) => b.onclick = async () => {
+      const x = achar(b.dataset.impBaixar), a = x && (x.arquivos || [])[Number(b.dataset.i)]; if (!a) return;
+      const { data, error } = await sb.storage.from('crm-docs').createSignedUrl(a.path, 600, { download: a.nome || true });
+      if (error) { alert('Não consegui baixar: ' + error.message); return; }
+      const l = document.createElement('a'); l.href = data.signedUrl; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove();
+    });
+    const concluir = async (id, status, resultado) => {
+      let arqs;
+      try { arqs = await rpc('crm_plataforma_importacao_concluir', { p_id: id, p_status: status, p_resultado: resultado || null }); } catch (err) { alert(err.message); return; }
+      const paths = (arqs || []).map((a) => a.path).filter(Boolean);
+      if (paths.length) { const { error } = await sb.storage.from('crm-docs').remove(paths); if (error) alert('O pedido foi marcado, mas não consegui apagar os arquivos: ' + error.message); }
+      await recarregar('<div class="aviso">' + (status === 'importado' ? 'Importação marcada e arquivos apagados.' : 'Pedido cancelado e arquivos apagados.') + '</div>');
+    };
+    raiz.querySelectorAll('[data-imp-ok]').forEach((b) => b.onclick = () => {
+      const r = prompt('O que entrou? (ex.: 312 clientes e 280 apólices). Fica só aqui no Painel.', ''); if (r === null) return;
+      concluir(b.dataset.impOk, 'importado', r);
+    });
+    raiz.querySelectorAll('[data-imp-cancelar]').forEach((b) => b.onclick = () => {
+      const r = prompt('Motivo do cancelamento (fica só aqui no Painel):', ''); if (r === null) return;
+      concluir(b.dataset.impCancelar, 'cancelado', r);
+    });
   }
 
   /* ---------- cadastro aberto (27/11/2026, pedido do Luiz): pedidos de acesso gratuito e códigos de indicação ---------- */

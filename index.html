@@ -8,7 +8,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#111827">
-<meta name="app-build" content="202612111109">
+<meta name="app-build" content="202612141534">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CRM Aliança">
 <title>CRM Aliança - by Capacity Case</title>
@@ -276,6 +276,11 @@ window.ALIANCA = {
   .gp-pe{ margin-top:18px; color:var(--ink-faint); font-size:13.5px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .gp-cont{ font-size:10.5px; opacity:.8; }
   @media (max-width:760px){ #view-comeco{ padding:16px !important; } .gp-h{ font-size:20px; } }
+  /* data de retorno na Prospecção (14/12/2026: a Verity bateu duas vezes no aviso de data de retorno) */
+  .vd-retorno.falta{ color:#8a5406; font-weight:700; } .vd-retorno.falta input[data-k="retorno_data"]{ border:2px solid #d98a14; background:#fff8ec; }
+  .vd-ret-atalhos{ display:flex; gap:4px; margin-top:4px; flex-wrap:wrap; } .vd-ret-atalhos .vd-btn{ padding:4px 10px; font-size:12px; min-height:30px; }
+  .vd-ret-dica{ display:block; font-weight:400; color:#8a5406; font-size:11.5px; margin-top:3px; line-height:1.35; }
+  @keyframes vdPisca{ 0%,100%{ background:transparent; } 30%,70%{ background:#ffe7bf; } } .vd-retorno.pisca{ animation:vdPisca 1.2s 2; border-radius:8px; }
   /* passo a passo, uma etapa por tela (11/12/2026): botões grandes para o dedo no tablet e no celular */
   body.so-guia #rail .nav-btn[data-view]:not([data-view="comeco"]):not([data-view="sugestoes"]):not([data-view="admin"]), body.so-guia #nav-mais{ display:none !important; }
   .gw{ display:grid; gap:18px; }
@@ -2051,7 +2056,9 @@ async function vdRegistrar(r){
   if(r.status==='Interesse futuro' && !r.motivo){ showToast('Para "Interesse futuro", escolha o motivo (por exemplo, Financeiro).'); return; }
   const sem = r.status==='Sem interesse', fim = sem || r.status==='Virou cliente';
   const acao = fim ? null : (r.proxima_acao || vdAcaoPadrao(r) || 'Realizar follow-up');
-  if(!fim && !r.retorno_data){ showToast('Informe a data de Retorno — ela é a data da próxima ação ('+acao+').'); return; }
+  if(!fim && !r.retorno_data){ showToast('Falta dizer quando falar de novo com '+(String(r.nome||'a pessoa').split(' ')[0])+': escolha a data (ou toque em Amanhã, Em 3 dias, Em 1 semana) e clique em Registrar de novo.');
+    try{ const inp = document.querySelector('.vp-row[data-id="'+r.id+'"] input[data-k="retorno_data"]'); if(inp){ inp.scrollIntoView({ block:'center', behavior:'smooth' }); inp.focus(); const lb = inp.closest('.vd-retorno'); if(lb){ lb.classList.remove('pisca'); void lb.offsetWidth; lb.classList.add('pisca'); } } }catch(_){}
+    return; }
   const agora = new Date().toISOString(), por = curUserName()||null;
   try{
     if(r.pessoa_id){
@@ -2118,7 +2125,7 @@ function vdProHtml(){
   const entradas = h => String(h||'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
   const rows = l.map(x=>{
     const rt = vdRetornoTipo(x), aberto = !!VD.abertos[x.id], tel = waLink(x.telefone), ultimo = x.registrado_em || x.contato_em, nd = diasAtras(ultimo);
-    const reu = x.status==='Agendou reunião', fut = x.status==='Interesse futuro', hora = vdHora(x.retorno_hora), semHora = reu && !hora;
+    const reu = x.status==='Agendou reunião', fut = x.status==='Interesse futuro', hora = vdHora(x.retorno_hora), semHora = reu && !hora, semRet = !vdFechado(x) && !x.retorno_data;
     const chips = (x.estrategia?`<span class="vp-chip vp-est">${escapeHtml(x.estrategia)}</span>`:'')
       + `<span class="vp-chip" style="background:${corSt(x.status)}1f;color:${corSt(x.status)}">${escapeHtml(x.status)}</span>`
       + (rt==='atrasado'?'<span class="vp-chip vp-warn">retorno atrasado</span>':rt==='hoje'?'<span class="vp-chip vp-warn">retorno hoje</span>':'')
@@ -2148,8 +2155,9 @@ function vdProHtml(){
         </div>
         <div class="vp-grid" style="margin-top:8px">
           <label>Próxima ação<select data-k="proxima_acao"><option value="">${escapeHtml(vdAcaoPadrao(x)||'—')} (sugerida)</option>${ACOES.map(a=>`<option${a===x.proxima_acao?' selected':''}>${escapeHtml(a)}</option>`).join('')}</select></label>
-          <label style="${semHora?'color:#8a5406;font-weight:700':''}">${reu?'Data e hora da reunião':fut?'Retomar em':'Retornar em'}<span style="display:flex;gap:4px"><input type="date" data-k="retorno_data" value="${escapeHtml(x.retorno_data||'')}"><input type="time" data-k="retorno_hora" value="${escapeHtml(x.retorno_hora||'')}" style="max-width:104px"></span>
-            ${fut?`<span style="display:flex;gap:4px;margin-top:4px">${[3,6,12].map(m=>`<button type="button" class="om-cancel vd-btn" data-act="ret-m" data-m="${m}" data-id="${x.id}" style="padding:2px 8px;font-size:11px">${m===12?'1 ano':m+' meses'}</button>`).join('')}</span>`:''}</label>
+          <label class="vd-retorno${semHora||semRet?' falta':''}">${reu?'Data e hora da reunião *':vdFechado(x)?'Retornar em (não precisa)':fut?'Quando retomar o contato? *':'Quando falar de novo? *'}<span style="display:flex;gap:4px"><input type="date" data-k="retorno_data" value="${escapeHtml(x.retorno_data||'')}"><input type="time" data-k="retorno_hora" value="${escapeHtml(x.retorno_hora||'')}" style="max-width:104px" title="Hora (opcional)"></span>
+            ${!vdFechado(x)&&!reu?`<span class="vd-ret-atalhos">${fut?[3,6,12].map(m=>`<button type="button" class="om-cancel vd-btn" data-act="ret-m" data-m="${m}" data-id="${x.id}">${m===12?'1 ano':m+' meses'}</button>`).join(''):[[1,'Amanhã'],[3,'Em 3 dias'],[7,'Em 1 semana']].map(([d,t])=>`<button type="button" class="om-cancel vd-btn" data-act="ret-d" data-d="${d}" data-id="${x.id}">${t}</button>`).join('')}</span>`:''}
+            ${semRet?`<small class="vd-ret-dica">É o dia em que o sistema vai te lembrar de falar com ${escapeHtml(String(x.nome||'a pessoa').split(' ')[0])} (no Hoje). Sem esta data, o registro não grava.</small>`:''}</label>
         </div>
         <div style="margin-top:6px;font-size:11px;color:var(--ink-faint)">${x.pessoa_id?vdEtapaFunil(x.pessoa_id):'sem cadastro ligado'}</div>
       </div>`;
@@ -2806,6 +2814,7 @@ window.addEventListener('beforeunload', e=>{ if(typeof vdRascunhos==='function' 
     else if(a==='ok-n'){ if(VD.nEdit) delete VD.nEdit[id]; vdDraw(); }
     else if(a==='h-edit'){ VD.hEdit = VD.hEdit||{}; VD.hEdit[id] = !VD.hEdit[id]; vdDraw(); }
     else if(a==='cli-abrir'){ vdAbrirConsultoria(t.dataset.pid); }
+    else if(a==='ret-d'){ const r = VD.pro.find(x=>x.id===id); if(r){ const d = new Date(); d.setDate(d.getDate()+Number(t.dataset.d)); r.retorno_data = ymd(d); vdSalvarCampo('crm_prospeccao', r.id, 'retorno_data', r.retorno_data); showToast('Retorno em '+vdD(r.retorno_data)+'.'); vdDraw(); } }
     else if(a==='ret-m'){ const r = VD.pro.find(x=>x.id===id); if(r){ r.retorno_data = vdMaisMeses(Number(t.dataset.m)); vdSalvarCampo('crm_prospeccao', r.id, 'retorno_data', r.retorno_data); if(!r.proxima_acao){ r.proxima_acao = 'Reativar contato'; vdSalvarCampo('crm_prospeccao', r.id, 'proxima_acao', r.proxima_acao); } showToast('Retomar em '+vdD(r.retorno_data)+'.'); vdDraw(); } }
     else if(a==='reg-p'){ vdRegistrar(VD.pro.find(x=>x.id===id)); }
     else if(a==='outra-nec'){ const r = VD.pro.find(x=>x.id===id); if(r){ try{ await ensurePessoas(); }catch(e){} demOutraNec(vdPessoaDe(r.pessoa_id), String((VD.draft||{})[id]||'').trim()); } }
@@ -12903,12 +12912,12 @@ header.pq-compacto .pq{ display:none !important; } header.pq-compacto .pq-mini:n
 })();
 </script>
 
-<script src="plataforma.js?v=202612111109"></script>
-<script src="painel.js?v=202612111109"></script>
-<script src="cobranca.js?v=202612111109"></script>
-<script src="cadastro.js?v=202612111109"></script>
-<script src="contrato.js?v=202612111109"></script>
-<script src="guarda.js?v=202612111109"></script>
-<script src="treinamento.js?v=202612111109"></script>
+<script src="plataforma.js?v=202612141534"></script>
+<script src="painel.js?v=202612141534"></script>
+<script src="cobranca.js?v=202612141534"></script>
+<script src="cadastro.js?v=202612141534"></script>
+<script src="contrato.js?v=202612141534"></script>
+<script src="guarda.js?v=202612141534"></script>
+<script src="treinamento.js?v=202612141534"></script>
 </body>
 </html>
